@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from aegis.agent.candidates import Candidate
 from aegis.collect.crawler import PageSnapshot
@@ -167,9 +167,15 @@ def build_abstention(
     reason: str,
     confidence: float,
     evidence_summary: str = "",
+    kind: Literal["epistemic", "technical"] = "epistemic",
 ) -> Abstention:
-    """Monta o registro de abstention."""
+    """Monta o registro de abstention.
+
+    ``kind="technical"`` marca falha de provider: nao houve decisao
+    epistemica, e o caso nao deve entrar nas metricas de qualidade.
+    """
     return Abstention(
+        kind=kind,
         sc_candidates=candidate.suspected_sc_ids,
         reason=reason,
         confidence=round(confidence, 4),

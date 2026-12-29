@@ -19,10 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from aegis.llm.client import LLMClient
-from aegis.llm.schema import to_strict_schema
+from aegis.llm.client import LLMClient, complete_with_relaxed_fallback
+from aegis.llm.schema import TruncatingModel
 from aegis.logging import get_logger
 from aegis.models import Finding
 
@@ -42,7 +42,7 @@ Nao invente problemas: se o achado estiver correto e claro, de as notas maximas.
 """.strip()
 
 
-class JudgeScore(BaseModel):
+class JudgeScore(TruncatingModel):
     """Notas de um achado."""
 
     finding_id: str
@@ -50,10 +50,10 @@ class JudgeScore(BaseModel):
     acao: int = Field(ge=1, le=5)
     fundamentacao: int = Field(ge=1, le=5)
     clareza: int = Field(ge=1, le=5)
-    comentario: str = Field(default="")
+    comentario: str = Field(default="", max_length=240)
 
 
-class JudgeBatch(BaseModel):
+class JudgeBatch(TruncatingModel):
     """Lote de notas."""
 
     notas: list[JudgeScore] = Field(default_factory=list)
@@ -107,8 +107,14 @@ def judge_findings(
     client: LLMClient,
     model: str,
     batch_size: int = 6,
+    max_tokens: int = 1600,
 ) -> JudgeSummary:
-    """Avalia a qualidade textual de uma lista de achados."""
+    """Avalia a qualidade textual de uma lista de achados.
+
+    ``max_tokens`` e ``batch_size`` sao ajustaveis porque alguns providers
+    impõem teto de tokens de saida por requisicao: pedir mais do que o teto
+    e rejeitado com 429 antes de qualquer token sair.
+    """
     if not findings:
         return JudgeSummary(n_findings=0, means={}, by_finding=[])
 
@@ -121,13 +127,13 @@ def judge_findings(
             "achado exatamente como veio.\n\n" + payload
         )
         try:
-            response = client.complete(
+            response = complete_with_relaxed_fallback(
+                client,
                 system=JUDGE_SYSTEM,
                 prompt=prompt,
                 model=model,
-                temperature=0.0,
-                max_tokens=1600,
-                json_schema=to_strict_schema(JudgeBatch),
+                max_tokens=max_tokens,
+                schema_model=JudgeBatch,
                 json_name="judge_batch",
             )
             parsed = JudgeBatch.model_validate(response.json())

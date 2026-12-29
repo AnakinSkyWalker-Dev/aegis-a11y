@@ -16,19 +16,106 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 import httpx
+from pydantic import BaseModel
 
 from aegis.llm.pricing import estimate_cost, price_known
+from aegis.llm.schema import to_strict_schema
 from aegis.logging import get_logger
 
 log = get_logger(__name__)
 
-_MAX_RETRIES = 3
+_MAX_RETRIES = 5
 _RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
+
+# O provider costuma dizer quanto tempo falta para a cota voltar.
+_RETRY_HINT_RE = re.compile(r"try again in ([0-9]+(?:\.[0-9]+)?)\s*s", re.I)
+_RETRY_DELAY_RE = re.compile(r'"retryDelay"\s*:\s*"([0-9]+(?:\.[0-9]+)?)s"', re.I)
+
+
+def _retry_delay_hint(response: httpx.Response) -> float:
+    """Extrai do provider o tempo de espera sugerido (0 se nao houver)."""
+    header = response.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    text = response.text or ""
+    match = _RETRY_HINT_RE.search(text) or _RETRY_DELAY_RE.search(text)
+    if not match:
+        return 0.0
+    try:
+        return float(match.group(1))
+    except ValueError:  # pragma: no cover - formato inesperado
+        return 0.0
+
+
+class LLMRequestError(RuntimeError):
+    """Falha de requisicao ao provider, com o status HTTP preservado.
+
+    O status importa: um 400 costuma significar "este endpoint nao aceita
+    este formato" (por exemplo, imagem em um modelo de texto), e nao
+    "tente de novo". O agente usa essa informacao para degradar o pedido
+    em vez de reprovar a auditoria inteira.
+
+    O ``code`` do provider completa o quadro: ``json_validate_failed``
+    significa "a geracao violou o schema que eu mesmo enviei", o que e
+    diferente de "recusou o formato da requisicao" e merece outra
+    degradacao (repetir sem os limites de tamanho).
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int = 0,
+        model: str = "",
+        code: str = "",
+        failed_generation: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.model = model
+        self.code = code
+        # Texto que o provider recusou (quando ele devolve). E a unica forma
+        # de medir o que o modelo realmente escreveu e dimensionar o limite
+        # do schema com dado, em vez de palpite.
+        self.failed_generation = failed_generation
+
+
+def _error_body(response: httpx.Response) -> dict[str, Any]:
+    """Le o corpo JSON da resposta do provider, se houver."""
+    try:
+        body = response.json()
+    except Exception:  # pragma: no cover - corpo nao-JSON
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _error_code(response: httpx.Response) -> str:
+    """Extrai o ``error.code`` do corpo JSON da resposta do provider."""
+    error = _error_body(response).get("error")
+    if isinstance(error, dict):
+        code = error.get("code")
+        if isinstance(code, str):
+            return code
+    return ""
+
+
+def _failed_generation(response: httpx.Response) -> str:
+    """Extrai o texto recusado pelo provider (``failed_generation``)."""
+    error = _error_body(response).get("error")
+    if isinstance(error, dict):
+        generation = error.get("failed_generation")
+        if isinstance(generation, str):
+            return generation
+    return ""
 
 
 @dataclass(slots=True)
@@ -89,6 +176,60 @@ class LLMClient(Protocol):
         ...
 
 
+def complete_with_relaxed_fallback(
+    client: LLMClient,
+    *,
+    system: str,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    schema_model: type[BaseModel],
+    json_name: str,
+    temperature: float = 0.0,
+    images: list[bytes] | None = None,
+) -> LLMResponse:
+    """Chama o provider e repete com mais folga se o schema for recusado.
+
+    Alguns providers aplicam o ``maxLength`` do schema de forma **estrita** e
+    rejeitam a geracao com HTTP 400 (``json_validate_failed``) quando o modelo
+    passa alguns caracteres do limite. Reprovar a medicao por causa de um
+    limite que o proprio cliente impoe seria medir o schema, nao o modelo.
+
+    A repeticao **mantem** os limites, so que com folga dobrada: o schema sem
+    limites deixaria o modelo escrever ate o teto de tokens e devolveria JSON
+    truncado - trocar uma recusa por outra. Com folga, a geracao continua
+    contida e o texto que vier e truncado na validacao do Pydantic.
+    """
+    relax_levels = (1.0, 2.0, 4.0)
+    last_error: LLMRequestError | None = None
+    for relax in relax_levels:
+        try:
+            return client.complete(
+                system=system,
+                prompt=prompt,
+                model=model,
+                images=images,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                json_schema=to_strict_schema(schema_model, bounded=True, relax=relax),
+                json_name=json_name,
+            )
+        except LLMRequestError as exc:
+            last_error = exc
+            if exc.status_code != 400 or exc.code != "json_validate_failed":
+                raise
+            log.warning(
+                "llm.schema_overflow",
+                model=model,
+                json_name=json_name,
+                relax=relax,
+                error=str(exc)[:200],
+            )
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("falha ao chamar o LLM mesmo com folga no schema")  # pragma: no cover
+
+
 def _image_data_url(image: bytes, mime: str = "image/png") -> str:
     """Converte bytes de imagem em data URL."""
     return f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"
@@ -100,12 +241,32 @@ class _BaseRetryClient:
     timeout: float = 120.0
     max_retries: int = _MAX_RETRIES
 
-    def _sleep_for(self, attempt: int) -> None:
-        time.sleep(min(2**attempt * 0.5, 8.0))
+    def _sleep_for(self, attempt: int) -> float:
+        """Espera antes de repetir uma chamada que falhou por transporte."""
+        wait = min(2**attempt * 0.5, 8.0)
+        time.sleep(wait)
+        return wait
 
     @staticmethod
     def _is_retryable(status: int) -> bool:
         return status in _RETRY_STATUS
+
+    def _wait_for(self, attempt: int, response: httpx.Response | None = None) -> float:
+        """Tempo de espera antes de repetir a chamada.
+
+        Rate limit nao e "tente agora": o provider costuma dizer quanto tempo
+        falta ("try again in 4.7s"). Ignorar esse aviso faz o cliente gastar
+        as tentativas enquanto a cota ainda nao liberou - e a chamada morre
+        por um limite que teria passado com alguns segundos de paciencia.
+        """
+        if response is None:
+            return self._sleep_for(attempt)
+
+        hint = _retry_delay_hint(response)
+        base = 2**attempt * (5.0 if response.status_code == 429 else 0.5)
+        wait = max(min(base, 30.0), min(hint, 60.0))
+        time.sleep(wait)
+        return wait
 
 
 class OpenAICompatClient(_BaseRetryClient):
@@ -117,6 +278,7 @@ class OpenAICompatClient(_BaseRetryClient):
         api_key: str,
         base_url: str = "https://api.openai.com/v1",
         timeout: float = 120.0,
+        vision: str = "auto",
     ) -> None:
         if not api_key:
             raise ValueError(
@@ -125,6 +287,7 @@ class OpenAICompatClient(_BaseRetryClient):
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.vision = vision
         self._client = httpx.Client(timeout=timeout)
 
     def close(self) -> None:
@@ -132,8 +295,15 @@ class OpenAICompatClient(_BaseRetryClient):
         self._client.close()
 
     def supports_vision(self, model: str) -> bool:
-        """API compativel: presume suporte a imagem (configuravel por env)."""
-        return True
+        """Compatível com a API OpenAI: presume suporte a imagem.
+
+        Nao da para sondar a capacidade de um endpoint generico, entao o
+        padrao (``auto``) e "assume que sim". Quando o provider recusa o
+        formato com 400, o agente refaz a chamada sem imagem (degradacao
+        honesta) e marca o modelo como somente-texto. ``off`` desliga a
+        imagem sem tentar; ``on`` mantem o envio mesmo em caso de recusa.
+        """
+        return self.vision != "off"
 
     def __enter__(self) -> OpenAICompatClient:
         return self
@@ -231,18 +401,23 @@ class OpenAICompatClient(_BaseRetryClient):
                 return result
 
             if self._is_retryable(response.status_code) and attempt < self.max_retries - 1:
+                wait = self._wait_for(attempt, response)
                 log.warning(
                     "llm.retry_status",
                     attempt=attempt,
                     status=response.status_code,
+                    wait_s=round(wait, 1),
                     model=payload.get("model"),
                 )
-                self._sleep_for(attempt)
                 continue
 
-            raise RuntimeError(
+            raise LLMRequestError(
                 f"LLM call failed ({response.status_code}) model={payload.get('model')}: "
-                f"{response.text[:400]}"
+                f"{response.text[:400]}",
+                status_code=response.status_code,
+                model=str(payload.get("model", "")),
+                code=_error_code(response),
+                failed_generation=_failed_generation(response),
             )
         raise RuntimeError(f"LLM call failed after retries: {last_error}")
 
@@ -256,12 +431,14 @@ class AnthropicClient(_BaseRetryClient):
         api_key: str,
         base_url: str = "https://api.anthropic.com",
         timeout: float = 120.0,
+        vision: str = "auto",
     ) -> None:
         if not api_key:
             raise ValueError("AEGIS_JUDGE_API_KEY vazio: o judge precisa de credencial.")
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.vision = vision
         self._client = httpx.Client(timeout=timeout)
 
     def close(self) -> None:
@@ -270,7 +447,7 @@ class AnthropicClient(_BaseRetryClient):
 
     def supports_vision(self, model: str) -> bool:
         """A Anthropic aceita imagens nativas."""
-        return True
+        return self.vision != "off"
 
     def complete(
         self,
@@ -380,12 +557,16 @@ class AnthropicClient(_BaseRetryClient):
                 return result
 
             if self._is_retryable(response.status_code) and attempt < self.max_retries - 1:
-                self._sleep_for(attempt)
+                self._wait_for(attempt, response)
                 continue
 
-            raise RuntimeError(
+            raise LLMRequestError(
                 f"Judge call failed ({response.status_code}) model={payload.get('model')}: "
-                f"{response.text[:400]}"
+                f"{response.text[:400]}",
+                status_code=response.status_code,
+                model=str(payload.get("model", "")),
+                code=_error_code(response),
+                failed_generation=_failed_generation(response),
             )
         raise RuntimeError(f"Judge call failed after retries: {last_error}")
 
@@ -553,18 +734,23 @@ class OllamaClient(_BaseRetryClient):
                 return result
 
             if self._is_retryable(response.status_code) and attempt < self.max_retries - 1:
+                wait = self._wait_for(attempt, response)
                 log.warning(
                     "ollama.retry_status",
                     attempt=attempt,
                     status=response.status_code,
+                    wait_s=round(wait, 1),
                     model=payload.get("model"),
                 )
-                self._sleep_for(attempt)
                 continue
 
-            raise RuntimeError(
+            raise LLMRequestError(
                 f"Ollama call failed ({response.status_code}) model={payload.get('model')}: "
-                f"{response.text[:400]}"
+                f"{response.text[:400]}",
+                status_code=response.status_code,
+                model=str(payload.get("model", "")),
+                code=_error_code(response),
+                failed_generation=_failed_generation(response),
             )
         raise RuntimeError(f"Ollama call failed after retries: {last_error}")
 
@@ -620,21 +806,52 @@ class FakeLLM:
 
 
 def _synthesize_payload(schema: dict[str, Any], prompt: str) -> dict[str, Any]:
-    """Gera um payload que respeita o schema, de forma deterministica."""
+    """Gera um payload que respeita o schema, de forma deterministica.
+
+    O schema e o do modelo Pydantic em modo estrito: models aninhados vem
+    por ``$ref`` (com as definicoes em ``$defs``), campos opcionais usam
+    ``anyOf`` com ``null``, e enums aparecem dentro da referencia. O
+    sintetizador precisa resolver essas referencias — sem isso ele inventa
+    valores que o proprio schema proibe (uma string no lugar de um objeto,
+    um texto acima do ``maxLength``) e o **gate offline** passa a falhar por
+    causa do backend, e nao do agente.
+    """
     from aegis.utils import sha256_hex
 
     digest = sha256_hex(prompt)
+    defs = schema.get("$defs")
+    defs = defs if isinstance(defs, dict) else {}
 
-    def build(node: dict[str, Any], seed: str) -> Any:
+    def build(node: Any, seed: str, depth: int = 0) -> Any:
+        """Constroi um valor para o no do schema."""
+        if not isinstance(node, dict) or depth > 8:
+            return None
+
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            name = ref.rsplit("/", 1)[-1]
+            target = defs.get(name)
+            if isinstance(target, dict):
+                merged = {**target, **{k: v for k, v in node.items() if k != "$ref"}}
+                return build(merged, seed, depth + 1)
+
+        alternatives = node.get("anyOf") or node.get("oneOf")
+        if isinstance(alternatives, list):
+            for option in alternatives:
+                if isinstance(option, dict) and option.get("type") != "null":
+                    return build(option, seed, depth + 1)
+            return None
+
         node_type = node.get("type")
         if node_type == "object":
             obj: dict[str, Any] = {}
             for key, value in (node.get("properties") or {}).items():
-                obj[key] = build(value, f"{seed}:{key}")
+                obj[key] = build(value, f"{seed}:{key}", depth + 1)
             return obj
         if node_type == "array":
             items = node.get("items") or {}
-            return [build(items, seed)]
+            count = max(1, min(int(node.get("minItems") or 1), 3))
+            return [build(items, f"{seed}:{index}", depth + 1) for index in range(count)]
         if node_type == "boolean":
             return False
         if node_type == "integer":
@@ -643,15 +860,23 @@ def _synthesize_payload(schema: dict[str, Any], prompt: str) -> dict[str, Any]:
             return round((int(digest[:4], 16) % 1000) / 1000, 3)
         if node_type == "null":
             return None
+
         enum = node.get("enum")
-        if enum:
+        if isinstance(enum, list) and enum:
             return enum[int(digest[:2], 16) % len(enum)]
+        if "const" in node:
+            return node["const"]
         if "default" in node:
             return node["default"]
-        return f"offline-{seed.split(':')[-1]}"
 
-    payload: dict[str, Any] = build(schema, digest)
-    return payload
+        text = f"offline-{seed.split(':')[-1]}"
+        limit = node.get("maxLength")
+        if isinstance(limit, int) and limit > 0:
+            text = text[:limit]
+        return text
+
+    payload = build(schema, digest)
+    return payload if isinstance(payload, dict) else {}
 
 
 def build_client(
@@ -670,7 +895,12 @@ def build_client(
     ``ollama`` nao exige credencial: o daemon local e o provedor.
     """
     if provider == "anthropic":
-        return AnthropicClient(api_key=api_key, base_url=base_url, timeout=timeout)
+        return AnthropicClient(
+            api_key=api_key,
+            base_url=base_url,
+            timeout=timeout,
+            vision=vision,
+        )
     if provider == "ollama":
         return OllamaClient(
             base_url=base_url,
@@ -680,4 +910,9 @@ def build_client(
             think=think,
             vision=vision,
         )
-    return OpenAICompatClient(api_key=api_key, base_url=base_url, timeout=timeout)
+    return OpenAICompatClient(
+        api_key=api_key,
+        base_url=base_url,
+        timeout=timeout,
+        vision=vision,
+    )

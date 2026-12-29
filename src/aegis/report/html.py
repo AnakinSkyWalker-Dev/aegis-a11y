@@ -135,12 +135,14 @@ TEMPLATE = """<!DOCTYPE html>
   {% if report.abstentions %}
   <h2>Abstencoes <span class="badge">{{ report.abstentions|length }}</span></h2>
   <p class="meta">Casos em que o agente identificou um possivel problema mas <b>nao</b> publikou achado
-     por falta de evidencia suficiente. A lista existe para deixar a decisao auditavel.</p>
+     por falta de evidencia suficiente. A lista existe para deixar a decisao auditavel.
+     Falhas tecnicas do provider aparecem separadas: nao sao decisao do agente.</p>
   <table>
-    <thead><tr><th>Criterios</th><th>Motivo</th><th>Confianca</th></tr></thead>
+    <thead><tr><th>Tipo</th><th>Criterios</th><th>Motivo</th><th>Confianca</th></tr></thead>
     <tbody>
       {% for abstention in report.abstentions %}
       <tr>
+        <td>{{ 'falha tecnica' if abstention.kind == 'technical' else 'abstencao' }}</td>
         <td>{{ abstention.sc_candidates|join(', ') }}</td>
         <td>{{ abstention.reason }}</td>
         <td>{{ '%.2f'|format(abstention.confidence) }}</td>

@@ -38,6 +38,7 @@ class CaseOutcome:
     llm_calls: int
     notes: str = ""
     error: str = ""
+    technical_failures: int = 0
     confidences: list[tuple[float, bool]] = field(default_factory=list)
 
     @property
@@ -68,6 +69,7 @@ _LOWER_IS_BETTER = frozenset(
         "taxa_de_falso_positivo",
         "taxa_de_alucinacao",
         "ece",
+        "falhas_tecnicas",
     }
 )
 
@@ -151,6 +153,14 @@ def compute_metrics(
         "taxa_de_abstencao",
         _safe_div(total_abstentions, total_candidates),
         {"abstencoes": float(total_abstentions), "decisoes": float(total_candidates)},
+    )
+
+    # --- falhas tecnicas (nao sao decisoes do agente) -----------------------
+    total_technical = sum(outcome.technical_failures for outcome in outcomes)
+    add(
+        "falhas_tecnicas",
+        float(total_technical),
+        {"casos": float(len([o for o in outcomes if o.technical_failures]))},
     )
 
     total_findings = sum(outcome.n_findings for outcome in evaluated)
@@ -262,7 +272,14 @@ def outcome_from_report(
     *,
     page_html: str = "",
 ) -> CaseOutcome:
-    """Compara um relatorio com o ground truth do caso."""
+    """Compara um relatorio com o ground truth do caso.
+
+    Abstencao epistemica (o agente decidiu nao reportar) conta para a taxa de
+    abstencao. Falha tecnica do provider (timeout, 429, resposta invalida)
+    **nao**: o caso nao produziu medicao valida, e vira erro de execucao. Sem
+    essa separacao, uma cota estourada do provider aparece como se o agente
+    tivesse se recusado a reportar - e o recall cai por causa da rede.
+    """
     agent_findings = [finding for finding in report.findings if finding.source == "agent"]
     axe_findings = [finding for finding in report.findings if finding.source == "axe"]
 
@@ -282,18 +299,28 @@ def outcome_from_report(
         correct = finding.sc_id in expected
         confidences.append((finding.confidence, correct))
 
+    epistemic = [item for item in report.abstentions if item.kind == "epistemic"]
+    technical = [item for item in report.abstentions if item.kind == "technical"]
+    technical_failures = len(technical) or report.stats.technical_failures
+    error = ""
+    if technical_failures:
+        detail = technical[0].reason if technical else "falha tecnica registrada"
+        error = f"falha tecnica do provider ({technical_failures}): {detail}"
+
     return CaseOutcome(
         case_id=case.id,
         expected_sc_ids=sorted(expected),
         detected_sc_ids=sorted(set(agent_sc_ids) | set(axe_sc_ids)),
         agent_sc_ids=agent_sc_ids,
         axe_sc_ids=axe_sc_ids,
-        abstentions=len(report.abstentions),
+        abstentions=len(epistemic),
         n_findings=len(agent_findings),
         hallucinated=hallucinated,
         cost_usd=report.stats.cost_usd,
         duration_ms=report.stats.duration_ms,
         llm_calls=report.stats.llm_calls,
         notes=case.notes,
+        error=error,
+        technical_failures=technical_failures,
         confidences=confidences,
     )

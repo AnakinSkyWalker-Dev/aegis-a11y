@@ -18,10 +18,11 @@ opiniao do modelo e o que sai no relatorio.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from aegis.agent.candidates import Candidate, generate_candidates
 from aegis.agent.guardrails import (
@@ -41,14 +42,15 @@ from aegis.agent.prompts import (
 )
 from aegis.agent.schemas import (
     InvestigationVerdict,
+    TriageBatch,
     TriageDecision,
     VerificationVerdict,
 )
 from aegis.collect.crawler import PageSnapshot
 from aegis.collect.imaging import crop_region, read_image_bytes
 from aegis.config import Settings
-from aegis.llm.client import LLMClient
-from aegis.llm.schema import to_strict_schema
+from aegis.llm.client import LLMClient, LLMRequestError
+from aegis.llm.schema import measure_generation_lengths, to_strict_schema
 from aegis.logging import get_logger
 from aegis.models import (
     AuditReport,
@@ -69,12 +71,6 @@ log = get_logger(__name__)
 TRIAGE_BATCH_SIZE = 8
 
 
-class TriageBatch(BaseModel):
-    """Lote de decisoes de triagem."""
-
-    decisions: list[TriageDecision] = Field(default_factory=list)
-
-
 @dataclass(slots=True)
 class AgentStats:
     """Acumulador de metricas da execucao."""
@@ -87,6 +83,7 @@ class AgentStats:
     candidates_investigated: int = 0
     findings_reported: int = 0
     abstentions: int = 0
+    technical_failures: int = 0
     refutations: int = 0
     axe_violations: int = 0
     injection_attempts: int = 0
@@ -134,6 +131,9 @@ class AuditAgent:
         self.retriever = retriever
         self.settings = settings
         self._known_sc_ids = {chunk.sc_id for chunk in retriever.chunks if chunk.sc_id}
+        # Modelos que recusaram receber imagem (HTTP 400): a partir dai o
+        # agente para de anexar captura e declara a ausencia no prompt.
+        self._vision_unsupported: set[str] = set()
 
     # ------------------------------------------------------------- TRIAGEM
     def triage(self, state: AuditState) -> AuditState:
@@ -172,14 +172,14 @@ class AuditAgent:
         """Classifica um lote de candidatos."""
         prompt = triage_prompt(batch)
         try:
-            response = self.llm.complete(
+            response, _ = self._complete(
                 system=TRIAGE_SYSTEM,
-                prompt=prompt,
+                prompt_for=lambda _multimodal: prompt,
                 model=self.settings.model_for("triage"),
-                temperature=0.0,
-                max_tokens=1200,
-                json_schema=to_strict_schema(TriageBatch, bounded=self.settings.llm_bounded_output),
+                images=[],
+                schema_model=TriageBatch,
                 json_name="triage_batch",
+                max_tokens=self.settings.llm_max_tokens_triage,
             )
         except Exception as exc:
             log.warning("triage.failed", error=str(exc))
@@ -203,27 +203,28 @@ class AuditAgent:
             hits = self._retrieve_for(candidate)
             evidence = self._build_evidence(state.snapshot, candidate, state)
             model = self.settings.model_for("investigate")
-            multimodal = self._vision_enabled(model)
-            images = self._images_for(state.snapshot, candidate) if multimodal else []
 
-            prompt = investigate_prompt(
-                candidate,
-                hits,
-                page_context=self._page_context(state.snapshot),
-                multimodal=multimodal,
-            )
+            def build_prompt(
+                multimodal: bool,
+                _candidate: Candidate = candidate,
+                _hits: Any = hits,
+            ) -> str:
+                return investigate_prompt(
+                    _candidate,
+                    _hits,
+                    page_context=self._page_context(state.snapshot),
+                    multimodal=multimodal,
+                )
+
             try:
-                response = self.llm.complete(
+                response, _ = self._complete(
                     system=INVESTIGATE_SYSTEM,
-                    prompt=prompt,
+                    prompt_for=build_prompt,
                     model=model,
-                    images=images,
-                    temperature=0.0,
-                    max_tokens=2000,
-                    json_schema=to_strict_schema(
-                        InvestigationVerdict, bounded=self.settings.llm_bounded_output
-                    ),
+                    images=self._images_for(state.snapshot, candidate),
+                    schema_model=InvestigationVerdict,
                     json_name="investigation",
+                    max_tokens=self.settings.llm_max_tokens_investigate,
                 )
             except Exception as exc:
                 log.warning("investigate.failed", candidate=candidate.id, error=str(exc))
@@ -232,8 +233,10 @@ class AuditAgent:
                         candidate,
                         reason=f"Falha tecnica na investigacao: {exc}",
                         confidence=0.0,
+                        kind="technical",
                     )
                 )
+                state.stats.technical_failures += 1
                 continue
 
             self._absorb(state, response)
@@ -247,8 +250,10 @@ class AuditAgent:
                         candidate,
                         reason="Resposta do modelo nao seguem o schema esperado.",
                         confidence=0.0,
+                        kind="technical",
                     )
                 )
+                state.stats.technical_failures += 1
                 continue
 
             state.investigations.append(
@@ -277,8 +282,6 @@ class AuditAgent:
             verdict: InvestigationVerdict = item["verdict"]
             hits = item["hits"]
             model = self.settings.model_for("verify")
-            multimodal = self._vision_enabled(model)
-            images = self._images_for(state.snapshot, candidate) if multimodal else []
 
             summary = (
                 f"criterio={verdict.sc_id} ({verdict.sc_title})\n"
@@ -286,18 +289,24 @@ class AuditAgent:
                 f"detalhe={verdict.detail}\n"
                 f"evidencia={verdict.evidence_excerpt}"
             )
+
+            def build_prompt(
+                multimodal: bool,
+                _candidate: Candidate = candidate,
+                _hits: Any = hits,
+                _summary: str = summary,
+            ) -> str:
+                return verify_prompt(_candidate, _summary, _hits, multimodal=multimodal)
+
             try:
-                response = self.llm.complete(
+                response, _ = self._complete(
                     system=VERIFY_SYSTEM,
-                    prompt=verify_prompt(candidate, summary, hits, multimodal=multimodal),
+                    prompt_for=build_prompt,
                     model=model,
-                    images=images,
-                    temperature=0.0,
-                    max_tokens=1400,
-                    json_schema=to_strict_schema(
-                        VerificationVerdict, bounded=self.settings.llm_bounded_output
-                    ),
+                    images=self._images_for(state.snapshot, candidate),
+                    schema_model=VerificationVerdict,
                     json_name="verification",
+                    max_tokens=self.settings.llm_max_tokens_verify,
                 )
             except Exception as exc:
                 log.warning("verify.failed", candidate=candidate.id, error=str(exc))
@@ -343,9 +352,11 @@ class AuditAgent:
                         candidate,
                         reason="Verificacao nao pode ser concluida - abstido por seguranca.",
                         confidence=verdict.confidence,
+                        kind="technical",
                     )
                 )
                 state.stats.abstentions += 1
+                state.stats.technical_failures += 1
                 continue
 
             if verification.verdict == "refuted":
@@ -470,13 +481,95 @@ class AuditAgent:
 
         No modo local padrao os modelos instalados sao de texto: em vez de
         anexar imagem (que causaria erro 400) o agente degrada o prompt e
-        informa ao modelo que so ha texto.
+        informa ao modelo que so ha texto. O mesmo vale para provider
+        hospedado de texto: se o provider recusou a imagem uma vez, o modelo
+        entra na lista de somente-texto.
         """
+        if model in self._vision_unsupported:
+            return False
         try:
             return bool(self.llm.supports_vision(model))
         except Exception as exc:  # pragma: no cover - cliente sem deteccao
             log.warning("agent.vision_probe_failed", model=model, error=str(exc))
             return False
+
+    def _complete(
+        self,
+        *,
+        system: str,
+        prompt_for: Callable[[bool], str],
+        model: str,
+        images: list[bytes],
+        schema_model: type[BaseModel],
+        json_name: str,
+        max_tokens: int,
+    ) -> tuple[Any, bool]:
+        """Chama o LLM degradando o pedido quando o provider recusa.
+
+        Tres degradacoes, nesta ordem de prioridade:
+
+        1. **Provider recusa a imagem** (HTTP 400 sem codigo): o modelo e de
+           texto. A chamada e refeita sem imagem e o prompt passa a declarar
+           que nao ha captura de tela - a mesma degradacao honesta do modo
+           local.
+        2. **Provider recusa a geracao por schema** (HTTP 400 com
+           ``json_validate_failed``): o modelo estourou o ``maxLength`` que o
+           proprio schema exigia. A chamada e refeita **com folga nos
+           limites** (nao sem limites: sem limite o modelo escreve ate o teto
+           de tokens e devolve JSON truncado); o texto que vier e truncado na
+           validacao, em vez de reprovar o caso.
+        3. Qualquer outra falha de provider sobe como falha tecnica (ADR 0005).
+
+        Devolve a resposta e se a chamada foi multimodal de fato.
+        """
+        multimodal = self._vision_enabled(model)
+        bounded = self.settings.llm_bounded_output
+        relax = 1.0
+        attempts = 0
+        while attempts < 3:
+            attempts += 1
+            payload_images = images if multimodal else []
+            try:
+                response = self.llm.complete(
+                    system=system,
+                    prompt=prompt_for(multimodal),
+                    model=model,
+                    images=payload_images,
+                    temperature=0.0,
+                    max_tokens=max_tokens,
+                    json_schema=to_strict_schema(schema_model, bounded=bounded, relax=relax),
+                    json_name=json_name,
+                )
+            except LLMRequestError as exc:
+                if exc.status_code == 400 and exc.code == "json_validate_failed" and bounded:
+                    # O provider aplicou o maxLength como constraint e recusou a
+                    # geracao. A nova chamada mantem os limites, so que com
+                    # folga: sem limite nenhum o modelo escreve ate o teto de
+                    # tokens e devolve JSON truncado.
+                    relax = 2.0 if relax == 1.0 else 4.0
+                    log.warning(
+                        "agent.schema_overflow",
+                        model=model,
+                        json_name=json_name,
+                        relax=relax,
+                        medidas=measure_generation_lengths(exc.failed_generation),
+                        error=str(exc)[:200],
+                    )
+                    continue
+                refused_image = exc.status_code == 400 and multimodal and bool(payload_images)
+                if not refused_image or attempts >= 3:
+                    raise
+                log.warning(
+                    "agent.vision_rejected",
+                    model=model,
+                    status=exc.status_code,
+                    error=str(exc)[:200],
+                )
+                self._vision_unsupported.add(model)
+                multimodal = False
+                continue
+            return response, multimodal
+        raise RuntimeError("falha ao chamar o LLM mesmo sem imagem")  # pragma: no cover
 
     def _images_for(self, snapshot: PageSnapshot, candidate: Candidate) -> list[bytes]:
         """Prepara as imagens enviadas ao modelo multimodal."""
@@ -554,11 +647,40 @@ class AuditAgent:
                 candidates_investigated=stats.candidates_investigated,
                 findings_reported=stats.findings_reported,
                 abstentions=stats.abstentions,
+                technical_failures=stats.technical_failures,
                 refutations=stats.refutations,
                 axe_violations=state.snapshot.axe.get("n_violations", 0),
             ),
             normative_chunk_count=len(self.retriever.chunks),
         )
+
+
+def _sc_id_from_tags(wcag_tags: list[Any]) -> str:
+    """Converte as tags WCAG do axe no id do criterio de sucesso.
+
+    O axe marca a violacao com tags como ``wcag111``, ``wcag2a`` ou
+    ``wcag21a``: o numero do criterio em digitos, com o nivel (a/aa) no
+    final. O id da WCAG e o mesmo numero com os pontos - ``111`` e
+    ``1.1.1``, ``21`` e ``2.1``.
+
+    O axe ainda traz a tag antiga ``wcag2a`` (numeracao WCAG 1.0) ao lado da
+    atual; a mais especifica vence, por isso a escolha e pelo maior numero de
+    digitos.
+    """
+    best = ""
+    for tag in wcag_tags:
+        if not isinstance(tag, str) or not tag.startswith("wcag"):
+            continue
+        digits = tag[len("wcag") :].rstrip("a")
+        if not digits.isdigit() or len(digits) <= len(best):
+            continue
+        if len(digits) == 3:
+            best = f"{digits[0]}.{digits[1]}.{digits[2]}"
+        elif len(digits) == 2:
+            best = f"{digits[0]}.{digits[1]}"
+        else:
+            best = digits
+    return best
 
 
 def findings_from_axe(
@@ -582,13 +704,7 @@ def findings_from_axe(
         targets = node.get("target") or []
         selector = targets[0] if targets else ""
         wcag_tags = violation.get("wcag_tags", [])
-        sc_id = ""
-        for tag in wcag_tags:
-            if tag.startswith("wcag") and len(tag) > 6:
-                number = tag.split("wcag")[-1]
-                number = number.replace("a", "").replace("aa", "")
-                sc_id = number
-                break
+        sc_id = _sc_id_from_tags(wcag_tags)
 
         chunk = None
         for candidate_chunk in retriever.chunks:

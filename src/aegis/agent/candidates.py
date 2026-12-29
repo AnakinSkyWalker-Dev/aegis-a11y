@@ -319,7 +319,10 @@ def generate_candidates(snapshot: PageSnapshot) -> list[Candidate]:
             )
         previous_level = level
 
-    # --- 4.1.1 ids duplicados ----------------------------------------------
+    # --- 4.1.2 ids duplicados ----------------------------------------------
+    # A WCAG 2.2 removeu o 4.1.1 (Parsing). Com id duplicado, o que quebra e
+    # o nome acessivel do campo (o `for` do rotulo fica ambiguo): o criterio
+    # vigente e 4.1.2 (Name, Role, Value).
     id_counter: Counter[str] = Counter()
     for element in elements:
         element_id = element.attributes.get("id", "").strip()
@@ -332,7 +335,7 @@ def generate_candidates(snapshot: PageSnapshot) -> list[Candidate]:
                 _make_candidate(
                     element,
                     kind="duplicate_id",
-                    sc_ids=["4.1.1"],
+                    sc_ids=["4.1.2"],
                     signal=f"Id duplicado na pagina: '{element_id}'.",
                     context=_context_window(elements, element.index),
                     severity="serious",

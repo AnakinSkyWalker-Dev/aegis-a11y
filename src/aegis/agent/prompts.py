@@ -35,11 +35,19 @@ TRIAGE_SYSTEM = f"""
 Voce e o modulo de TRIAGEM de um auditor de acessibilidade web (WCAG 2.2 AA).
 Seu unico trabalho e decidir se um candidato merece investigacao profunda.
 
+Contexto importante: os candidatos nao sao "elementos quaisquer" da pagina.
+Cada um deles ja passou por uma **regra deterministica** que reconheceu um
+padrao de violacao tipico da WCAG 2.2 (alt generico, alt com nome de arquivo,
+link sem proposito, campo sem rotulo, titulo vazio, id duplicado, foco fora de
+ordem, regiao de status vazia). A triagem nao existe para redescobrir a
+violacao: existe para decidir o que merece ser confirmado contra a norma.
+
 Regras:
 - Responda SEMPRE em JSON valido, conforme o schema fornecido.
-- Seja conservador: em duvida, marque investigate=false. O custo de investigar
-  e alto; o custo de perder um caso e baixo, porque a pagina inteira so tem
-  poucos problemas reais entre centenas de elementos.
+- Investigue por padrao. Marque investigate=false apenas quando o sinal for
+  obviamente inaplicavel ao elemento (o padrao descrito nao ocorre de fato
+  naquele elemento). "Pode ser um falso positivo" nao e motivo suficiente:
+  a investigacao e justamente o passo que verifica isso.
 - suspected_sc_ids deve conter apenas criterios WCAG 2.2 validos (formato X.Y).
 - Nao invente conteudo que nao esteja no candidato.
 

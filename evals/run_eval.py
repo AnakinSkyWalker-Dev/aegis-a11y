@@ -45,6 +45,7 @@ DEFAULT_THRESHOLDS: dict[str, float] = {
     "recall_por_criterio": 0.60,
     "taxa_de_falso_positivo": 0.15,
     "taxa_de_alucinacao": 0.05,
+    "falhas_tecnicas": 0.0,
     "erros_de_execucao": 0.0,
 }
 
@@ -55,6 +56,7 @@ DEFAULT_THRESHOLDS: dict[str, float] = {
 # falso seria um gate que nunca passa - ou pior, um gate que passa porque
 # foi desligado.
 STRUCTURAL_THRESHOLDS: dict[str, float] = {
+    "falhas_tecnicas": 0.0,
     "erros_de_execucao": 0.0,
 }
 
@@ -121,6 +123,11 @@ def run_suite(
                 audit_report = pipeline.audit_snapshot(snapshot)
                 outcome = outcome_from_report(case, audit_report, page_html=case.page_html or "")
                 outcomes.append(outcome)
+                if outcome.error:
+                    # Falha tecnica do provider: o caso nao produziu medicao
+                    # valida e entra na lista de erros, em vez de virar
+                    # "abstencao" do agente.
+                    errors.append(f"{case.id}: {outcome.error}")
                 agent_findings.extend(
                     finding for finding in audit_report.findings if finding.source == "agent"
                 )
@@ -130,6 +137,7 @@ def run_suite(
                     expected=case.expected_sc_ids,
                     detected=outcome.agent_sc_ids,
                     abstentions=outcome.abstentions,
+                    technical_failures=outcome.technical_failures,
                     cost=outcome.cost_usd,
                 )
             except Exception as exc:  # pragma: no cover - falha por caso
@@ -207,7 +215,12 @@ def _run_judge(settings: Settings, findings: list[Any]) -> dict[str, Any]:
         return {"skipped": True, "reason": str(exc)}
 
     try:
-        summary = judge_findings(findings, client=client, model=settings.judge_model)
+        summary = judge_findings(
+            findings,
+            client=client,
+            model=settings.judge_model,
+            max_tokens=settings.llm_max_tokens_judge,
+        )
     finally:
         close = getattr(client, "close", None)
         if callable(close):

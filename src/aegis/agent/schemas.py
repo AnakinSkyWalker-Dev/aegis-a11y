@@ -13,12 +13,15 @@ diferenca entre 30 segundos e 30 minutos por chamada.
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, Field, field_validator
 
-from aegis.models import ConformanceLevel, Severity
+from aegis.llm.schema import TruncatingModel
+from aegis.models import ConformanceLevel, Severity, Verdict
 
 
-class TriageDecision(BaseModel):
+class TriageDecision(TruncatingModel):
     """Decisao da triagem: vale investigar este candidato a fundo?"""
 
     candidate_id: str = Field(max_length=80)
@@ -34,7 +37,13 @@ class TriageDecision(BaseModel):
     priority: int = Field(default=5, ge=1, le=10, description="1 = mais urgente")
 
 
-class InvestigationVerdict(BaseModel):
+class TriageBatch(TruncatingModel):
+    """Lote de decisoes de triagem."""
+
+    decisions: list[TriageDecision] = Field(default_factory=list)
+
+
+class InvestigationVerdict(TruncatingModel):
     """Resultado da investigacao de um candidato."""
 
     candidate_id: str = Field(max_length=80)
@@ -74,13 +83,20 @@ class InvestigationVerdict(BaseModel):
         return cleaned
 
 
-class VerificationVerdict(BaseModel):
+class VerificationVerdict(TruncatingModel):
     """Resultado da verificacao cetica de um achado."""
 
     candidate_id: str = Field(max_length=80)
-    verdict: str = Field(description="confirmed | refuted | inconclusive")
+    # O veredito e um enum, e nao texto livre: assim o **schema enviado ao
+    # provider** carrega o vocabulario valido, o provider fica limitado aos
+    # tres vereditos, e a validacao local nao depende de um validador extra.
+    verdict: Verdict = Field(description="confirmed | refuted | inconclusive")
     confidence: float = Field(ge=0.0, le=1.0)
-    reasoning: str = Field(max_length=400, description="Por que o achado se sustenta ou nao")
+    # 600 e o limite: uma justificativa de 400 caracteres e curta demais para
+    # "por que o achado se sustenta ou nao" - o gpt-oss a estourou e o
+    # provider recusou a geracao (HTTP 400). Acima do limite o texto e
+    # truncado, nao reprovado (ver ``TruncatingModel``).
+    reasoning: str = Field(max_length=600, description="Por que o achado se sustenta ou nao")
     problems: list[str] = Field(
         default_factory=list,
         max_length=6,
@@ -90,15 +106,13 @@ class VerificationVerdict(BaseModel):
         default=None, max_length=16, description="Criterio correto, se o original estava errado"
     )
 
-    @field_validator("verdict")
+    @field_validator("verdict", mode="before")
     @classmethod
-    def _known_verdict(cls, value: str) -> str:
-        """Aceita apenas os tres veredictos conhecidos."""
-        allowed = {"confirmed", "refuted", "inconclusive"}
-        cleaned = value.strip().lower()
-        if cleaned not in allowed:
-            raise ValueError(f"verdict invalido: {value!r} (esperado um de {sorted(allowed)})")
-        return cleaned
+    def _normalize_verdict(cls, value: Any) -> Any:
+        """Aceita o veredito em qualquer caixa (o enum e case-sensitive)."""
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
 
 
 class LegalFraming(BaseModel):

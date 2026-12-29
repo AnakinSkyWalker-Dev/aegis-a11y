@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     llm_model_investigate: str = Field(default="")
     llm_model_verify: str = Field(default="")
     llm_timeout: int = Field(default=600, ge=5, le=3600)
+    # Teto de tokens de saida por no. Alguns providers (Groq, Ollama em CPU)
+    # limitam os tokens de saida por requisicao: pedir mais do que o teto e
+    # rejeitado com 429 *antes* de qualquer token sair, e a chamada morre.
+    llm_max_tokens_triage: int = Field(default=1200, ge=64, le=32000)
+    llm_max_tokens_investigate: int = Field(default=2000, ge=64, le=32000)
+    llm_max_tokens_verify: int = Field(default=1400, ge=64, le=32000)
+    llm_max_tokens_judge: int = Field(default=1600, ge=64, le=32000)
 
     # --- LLM local (Ollama) --------------------------------------------------
     # Janela de contexto do modelo local: os prompts carregam trecho normativo

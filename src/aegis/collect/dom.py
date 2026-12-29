@@ -85,14 +85,30 @@ _COLLECT_SCRIPT = r"""
     if (el.tagName === 'INPUT') {
       const type = (el.getAttribute('type') || 'text').toLowerCase();
       if (['button', 'submit', 'reset'].includes(type)) return (el.value || '').trim();
+    }
+    // Rotulo associado: vale para todo elemento "labelable" da spec de
+    // acessibilidade (input, select, textarea, meter, output, progress).
+    // Sem esta parte, um <textarea> com <label for> ficava sem nome
+    // acessivel - e o agente reportava 4.1.2 em pagina limpa.
+    const LABELABLE = ['INPUT', 'SELECT', 'TEXTAREA', 'METER', 'OUTPUT', 'PROGRESS'];
+    const NO_LABEL_TYPES = ['button', 'submit', 'reset', 'image', 'hidden'];
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    const labelable = LABELABLE.includes(el.tagName) &&
+      !(el.tagName === 'INPUT' && NO_LABEL_TYPES.includes(type));
+    if (labelable) {
       if (el.id) {
         const label = document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
-        if (label) return (label.innerText || label.textContent || '').trim();
+        if (label) {
+          const name = (label.innerText || label.textContent || '').trim();
+          if (name) return name;
+        }
       }
       const wrapping = el.closest('label');
-      if (wrapping) return (wrapping.innerText || wrapping.textContent || '').trim();
+      if (wrapping) {
+        const name = (wrapping.innerText || wrapping.textContent || '').trim();
+        if (name) return name;
+      }
     }
-    if (el.tagName === 'IMG') return '';
     return (el.innerText || el.textContent || '').trim();
   }
 

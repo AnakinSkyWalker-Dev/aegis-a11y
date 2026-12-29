@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -130,10 +130,22 @@ class Abstention(BaseModel):
 
     Abstencao nao e falha: e o mecanismo que mantem a precision honesta. Todo
     abstention vira metrica (taxa de abstention) e pode ser revisada por humano.
+
+    ``kind`` separa as duas coisas que historicamente se confundiam:
+
+    * ``epistemic`` - o agente viu a evidencia e decidiu nao reportar. E uma
+      decisao do sistema, e conta para a taxa de abstencao.
+    * ``technical`` - o provider falhou (timeout, 429, resposta invalida). Nao
+      ha decisao epistemica nenhuma; o caso e um **erro de execucao**, e
+      medir a qualidade do agente sobre ele seria medir a rede.
     """
 
     model_config = ConfigDict(frozen=True)
 
+    kind: Literal["epistemic", "technical"] = Field(
+        default="epistemic",
+        description="Abstencao deliberada ou falha tecnica do provider",
+    )
     sc_candidates: list[str] = Field(description="Criterios que-o agente considerou")
     reason: str = Field(description="Por que nao houve achado reportavel")
     confidence: float = Field(ge=0.0, le=1.0)
@@ -167,6 +179,7 @@ class AuditStats(BaseModel):
     candidates_investigated: int = 0
     findings_reported: int = 0
     abstentions: int = 0
+    technical_failures: int = 0
     refutations: int = 0
     axe_violations: int = 0
 
