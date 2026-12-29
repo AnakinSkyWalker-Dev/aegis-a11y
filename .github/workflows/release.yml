@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Publicar no PyPI e no GitHub Releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Python e uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Checagens antes de publicar
+        # Nao se publica com lint quebrado, tipagem quebrada ou teste
+        # vermelho: um auditor de acessibilidade que nao passa nos proprios
+        # testes nao merece o PyPI.
+        run: |
+          ruff check src evals tests scripts
+          ruff format --check src evals tests scripts
+          mypy src evals
+          pytest -q
+
+      - name: Conferir a versao
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "version = \"$VERSION\"" pyproject.toml || {
+            echo "::error::a versao em pyproject.toml nao bate com a tag ($VERSION)"
+            exit 1
+          }
+
+      - name: Build
+        run: uv build
+
+      - name: Publicar no PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.whl

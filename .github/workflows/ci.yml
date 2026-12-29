@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Python e uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: |
+          ruff check src evals tests scripts
+          ruff format --check src evals tests scripts
+
+      - name: Tipos (mypy --strict)
+        run: mypy src evals
+
+      - name: Testes
+        run: pytest -q --cov=src/aegis --cov-report=term-missing
+
+      - name: Build do pacote
+        run: uv build
+
+      - name: Guardar o relatorio de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  eval-gate:
+    name: Gate de avaliacao (offline, hermetico)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Sem rede e sem credencial: embedder deterministico + backend falso.
+      AEGIS_EMBEDDING_PROVIDER: hash
+      AEGIS_EMBEDDING_MODEL: hash
+      AEGIS_EMBEDDING_DIM: "512"
+      AEGIS_RERANKER_PROVIDER: none
+      AEGIS_LLM_PROVIDER: ollama
+      AEGIS_DATA_DIR: .aegis
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Python e uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Gate offline da suite golden
+        # Corpus versionado no repo + backend deterministico: roda sem rede.
+        run: |
+          python -m evals.run_eval --suite golden --offline --fail-on-regression \
+            --json .aegis/eval-offline.json
+
+      - name: Guardar o relatorio da suite
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-offline
+          path: .aegis/eval-offline.json
+          if-no-files-found: ignore
+
+  corpus-check:
+    name: Corpus normativo versionado
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Python e uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Conferir o corpus empacotado
+        # O corpus do repo precisa ter os criterios de sucesso esperados:
+        # se a W3C mudar o documento, o diff aparece aqui, nao em producao.
+        run: python scripts/check_corpus.py --min-chunks 400 --min-sc 80
