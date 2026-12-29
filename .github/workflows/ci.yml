@@ -27,6 +27,12 @@ jobs:
       - name: Instalar dependencias
         run: uv pip install --system -e ".[dev]"
 
+      - name: Instalar o Chromium do Playwright
+        # O teste de nome acessivel usa o navegador de verdade: o bug que ele
+        # cobre estava no JavaScript de extracao de DOM, e um snapshot
+        # montado a mao nao pegaria a regressao.
+        run: playwright install --with-deps chromium
+
       - name: Lint (ruff)
         run: |
           ruff check src evals tests scripts
@@ -107,3 +113,28 @@ jobs:
         # O corpus do repo precisa ter os criterios de sucesso esperados:
         # se a W3C mudar o documento, o diff aparece aqui, nao em producao.
         run: python scripts/check_corpus.py --min-chunks 400 --min-sc 80
+
+  dataset-check:
+    name: Conjunto golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Python e uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Instalar o Chromium do Playwright
+        run: playwright install --with-deps chromium
+
+      - name: Conferir o conjunto golden
+        # As paginas de controle precisam ser limpas de verdade (zero
+        # violacao do axe e zero candidato deterministico): sem isso a metrica
+        # de falso positivo mede o dataset, e nao o agente.
+        run: python scripts/check_dataset.py
