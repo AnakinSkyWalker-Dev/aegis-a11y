@@ -76,6 +76,8 @@ def _threshold(value: float | None, name: str = "") -> str:
 
 def _metric(report: dict[str, Any], name: str) -> dict[str, Any] | None:
     for metric in report.get("metrics", []):
+        if not isinstance(metric, dict):
+            continue
         if metric.get("name") == name:
             return metric
     return None
@@ -170,9 +172,7 @@ def render_context(report: dict[str, Any]) -> str:
     if decisions is not None and abstentions is not None:
         parts.append(f"Abstenção: **{int(abstentions)} de {int(decisions)} decisões**.")
     if achados is not None:
-        parts.append(
-            f"Alucinação: **{int(alucinacoes or 0)} de {int(achados)} achados**."
-        )
+        parts.append(f"Alucinação: **{int(alucinacoes or 0)} de {int(achados)} achados**.")
     if limpos is not None:
         parts.append(f"Casos limpos no controle: **{int(limpos)}**.")
     if n_violation is not None:

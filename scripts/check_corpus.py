@@ -18,6 +18,7 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CORPUS_PATH = REPO_ROOT / "corpus" / "corpus.jsonl"
@@ -53,7 +54,7 @@ def main() -> int:
         print(f"[FALHA] corpus ausente: {args.path}")
         return 1
 
-    chunks: list[dict] = []
+    chunks: list[dict[str, Any]] = []
     with args.path.open("r", encoding="utf-8") as handle:
         for line in handle:
             line = line.strip()

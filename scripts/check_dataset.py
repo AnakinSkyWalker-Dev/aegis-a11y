@@ -44,6 +44,9 @@ def main() -> int:
     failures: list[str] = []
 
     for case in cases:
+        if not case.page_html:
+            print(f"ERRO: caso {case.id} sem HTML local")
+            return 2
         try:
             snapshot = asyncio.run(
                 collector.capture_html(case.page_html, url=case.url),

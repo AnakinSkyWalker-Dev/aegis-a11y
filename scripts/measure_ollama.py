@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import time
 import urllib.request
+from typing import Any
 
 BASE = "http://localhost:11434"
 
@@ -30,7 +31,9 @@ SCHEMA = {
 }
 
 
-def call(model: str, payload: dict, timeout: float = 240.0) -> tuple[float, dict]:
+def call(
+    model: str, payload: dict[str, Any], timeout: float = 240.0
+) -> tuple[float, dict[str, Any]]:
     """Faz a chamada e mede o tempo."""
     request = urllib.request.Request(
         f"{BASE}/api/chat",

@@ -39,7 +39,7 @@ jobs:
           ruff format --check src evals tests scripts
 
       - name: Tipos (mypy --strict)
-        run: mypy src evals
+        run: mypy src evals scripts
 
       - name: Testes
         run: pytest -q --cov=src/aegis --cov-report=term-missing

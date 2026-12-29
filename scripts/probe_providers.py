@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -25,7 +26,7 @@ from aegis.config import get_settings  # noqa: E402
 JSON = {"Content-Type": "application/json"}
 
 
-def _text(payload: dict) -> str:
+def _text(payload: dict[str, Any]) -> str:
     """Extrai o texto de uma resposta, qualquer que seja o formato."""
     if "choices" in payload:
         return str(payload["choices"][0]["message"]["content"])
@@ -36,7 +37,12 @@ def _text(payload: dict) -> str:
     return ""
 
 
-def probe(name: str, url: str, headers: dict[str, str], body: dict) -> tuple[bool, str]:
+def probe(
+    name: str,
+    url: str,
+    headers: dict[str, str],
+    body: dict[str, Any],
+) -> tuple[bool, str]:
     """Executa uma chamada minima e devolve (ok, detalhe)."""
     try:
         response = httpx.post(url, headers=headers, json=body, timeout=60.0)

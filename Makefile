@@ -31,7 +31,7 @@ format: ## Formata o codigo (ruff format)
 	ruff format src evals tests scripts
 
 typecheck: ## Verifica tipos (mypy --strict)
-	mypy src evals
+	mypy src evals scripts
 
 test: ## Roda a suite de testes
 	pytest -q

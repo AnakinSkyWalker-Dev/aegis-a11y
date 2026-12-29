@@ -10,6 +10,7 @@ import base64
 import io
 import json
 import urllib.request
+from typing import Any
 
 BASE = "http://localhost:11434"
 
@@ -46,7 +47,7 @@ def _png() -> bytes:
     return buffer.getvalue()
 
 
-def post(path: str, payload: dict, timeout: float = 180.0) -> tuple[int, dict]:
+def post(path: str, payload: dict[str, Any], timeout: float = 180.0) -> tuple[int, dict[str, Any]]:
     request = urllib.request.Request(
         f"{BASE}{path}",
         data=json.dumps(payload).encode("utf-8"),

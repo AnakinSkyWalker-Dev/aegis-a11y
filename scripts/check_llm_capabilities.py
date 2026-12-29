@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from aegis.config import get_settings  # noqa: E402
+from aegis.config import Settings, get_settings  # noqa: E402
 from aegis.llm.schema import to_strict_schema  # noqa: E402
 from aegis.models import NormativeRef  # noqa: E402
 
@@ -45,7 +45,7 @@ def _tiny_png() -> bytes:
     return buffer.getvalue()
 
 
-def check(settings) -> int:
+def check(settings: Settings) -> int:
     """Executa as tres verificacoes e imprime o resultado."""
     from aegis.llm.client import OpenAICompatClient
 
@@ -96,7 +96,7 @@ def check(settings) -> int:
     # 3) visao
     try:
         data_url = "data:image/png;base64," + base64.b64encode(_tiny_png()).decode()
-        response = httpx.post(
+        http_response = httpx.post(
             f"{settings.llm_base_url.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {settings.llm_api_key}"},
             json={
@@ -117,11 +117,11 @@ def check(settings) -> int:
             },
             timeout=settings.llm_timeout,
         )
-        if response.status_code == 200:
-            text = response.json()["choices"][0]["message"]["content"]
+        if http_response.status_code == 200:
+            text = http_response.json()["choices"][0]["message"]["content"]
             print(f"[OK   ] visao -> {text.strip()[:70]!r}")
         else:
-            print(f"[FALHA] visao -> {response.status_code}: {response.text[:220]}")
+            print(f"[FALHA] visao -> {http_response.status_code}: {http_response.text[:220]}")
             failures += 1
     except Exception as exc:
         print(f"[FALHA] visao -> {exc}")
