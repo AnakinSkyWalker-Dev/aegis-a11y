@@ -123,14 +123,27 @@ disallow_untyped_defs = true
 disallow_any_unimported = true
 no_implicit_reexport = false
 plugins = ["pydantic.mypy"]
+# `src` no caminho: o type check roda mesmo sem o pacote instalado.
+mypy_path = "src"
 exclude = ["^\\.venv/", "^build/", "^dist/"]
 
 [[tool.mypy.overrides]]
 module = ["bm25s.*", "langfuse.*", "mcp.*", "streamlit.*"]
 ignore_missing_imports = true
 
+[tool.pyright]
+# O editor resolve os imports do proprio `src`, sem depender do pacote estar
+# instalado no interpretador ativo (aviso "Nao foi possivel resolver a
+# importacao aegis.mcp.server").
+include = ["src", "tests", "evals", "scripts"]
+extraPaths = ["src"]
+venvPath = "."
+venv = ".venv"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `src` no path: os testes rodam mesmo sem o pacote instalado.
+pythonpath = ["src"]
 addopts = "-q --strict-markers"
 markers = [
   "live: tests that call real LLM providers (deselect with -m 'not live')",

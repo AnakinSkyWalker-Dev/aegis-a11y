@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import AliasChoices, Field, computed_field
+from pydantic import AliasChoices, Field, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 EmbeddingProvider = Literal["openai", "cohere", "fastembed", "hash"]
@@ -109,6 +109,11 @@ class Settings(BaseSettings):
         default="claude-sonnet-5-6",
         validation_alias=AliasChoices("AEGIS_JUDGE_MODEL", "ANTHROPIC_MODEL"),
     )
+    # Quantos achados vao por lote do judge. E um parametro de provider:
+    # alguns modelos tem teto de tokens de saida por requisicao (o
+    # qwen3.8-27b do Groq recusa acima de 900 tokens), e um lote grande
+    # demais faz a geracao ser truncada no meio do JSON.
+    judge_batch_size: int = Field(default=6, ge=1, le=20)
 
     # --- Embeddings ----------------------------------------------------------
     # Cohere multilingue e o padrao: o corpus e em portugues e
@@ -159,6 +164,24 @@ class Settings(BaseSettings):
     # --- Eval ----------------------------------------------------------------
     eval_suite: str = Field(default="golden")
     eval_judge_provider: str = Field(default="anthropic")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _vazio_usa_padrao(cls, data: Any) -> Any:
+        """Valor em branco significa "nao configurado" (usa o padrao).
+
+        Isso permite deixar o ``.env`` inteiramente preenchido com variaveis
+        vazias: o arquivo serve de checklist do que existe, sem travar a
+        execucao. Um ``AEGIS_LLM_PROVIDER=`` em branco, por exemplo, nao pode
+        virar erro de validacao — volta a ser ``ollama``.
+        """
+        if isinstance(data, dict):
+            return {
+                key: value
+                for key, value in data.items()
+                if not (isinstance(value, str) and not value.strip())
+            }
+        return data
 
     @computed_field  # type: ignore[prop-decorator]
     @property

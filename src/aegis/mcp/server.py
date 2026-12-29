@@ -19,7 +19,6 @@ Uso::
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 from typing import Annotated, Any
@@ -48,7 +47,7 @@ rodar a auditoria completa, que retorna achados com evidencia verificavel
 nao e suficiente.
 """.strip()
 
-server = MCPServer(
+mcp_server = MCPServer(
     name="aegis-a11y",
     version="0.1.0",
     instructions=INSTRUCTIONS,
@@ -112,7 +111,7 @@ def _compact(report: AuditReport) -> dict[str, Any]:
     }
 
 
-@server.tool(
+@mcp_server.tool(
     name="buscar_norma",
     description=(
         "Busca no corpus normativo oficial da WCAG 2.2 (texto normativo, Intent, "
@@ -145,7 +144,7 @@ def buscar_norma(
     }
 
 
-@server.tool(
+@mcp_server.tool(
     name="listar_criterios",
     description="Lista os criterios de sucesso da WCAG 2.2 com numero, titulo e nivel.",
 )
@@ -169,7 +168,7 @@ def listar_criterios(
     return {"total": len(seen), "criterios": [seen[key] for key in sorted(seen)]}
 
 
-@server.tool(
+@mcp_server.tool(
     name="auditar_url",
     description=(
         "Audita uma pagina web e devolve os achados de acessibilidade com evidencia "
@@ -186,7 +185,7 @@ def auditar_url(url: Annotated[str, Field(description="URL a auditar")]) -> dict
     return _compact(report)
 
 
-@server.tool(
+@mcp_server.tool(
     name="auditar_html",
     description="Audita um arquivo HTML local (caminho absoluto) e devolve os achados.",
 )
@@ -207,7 +206,7 @@ def auditar_html(
     return _compact(report)
 
 
-@server.tool(
+@mcp_server.tool(
     name="verificar_criterio",
     description=(
         "Verifica um criterio de sucesso especifico (ex.: '2.4.4') contra uma URL, "
@@ -255,7 +254,7 @@ def verificar_criterio(
     }
 
 
-@server.tool(
+@mcp_server.tool(
     name="resumir_relatorio",
     description="Resume um relatorio de auditoria ja salvo (JSON ou HTML).",
 )
@@ -277,15 +276,15 @@ def run_server(*, transport: str = "stdio") -> None:
     """Sobe o servidor MCP."""
     log.info("mcp.starting", transport=transport)
     if transport == "sse":
-        server.run(transport="sse")
+        mcp_server.run(transport="sse")
     elif transport == "streamable-http":
-        server.run(transport="streamable-http")
+        mcp_server.run(transport="streamable-http")
     else:
-        server.run(transport="stdio")
+        mcp_server.run(transport="stdio")
 
 
 if __name__ == "__main__":  # pragma: no cover
     run_server()
 
 
-__all__ = ["json", "run_server", "server"]
+__all__ = ["mcp_server", "run_server"]

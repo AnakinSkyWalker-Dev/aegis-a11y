@@ -220,6 +220,7 @@ def _run_judge(settings: Settings, findings: list[Any]) -> dict[str, Any]:
             client=client,
             model=settings.judge_model,
             max_tokens=settings.llm_max_tokens_judge,
+            batch_size=settings.judge_batch_size,
         )
     finally:
         close = getattr(client, "close", None)
