@@ -11,8 +11,8 @@ PYTHON := $(shell test -f $(BIN) && echo $(BIN) || echo $(BIN_UNIX))
 
 .DEFAULT_GOAL := help
 .PHONY: help install install-all lint format typecheck test cov corpus corpus-check \
-        eval eval-live eval-judge doctor audit serve mcp dashboard build docker-build \
-        docker-up docker-down clean
+        dataset-check eval eval-live eval-judge doctor audit serve mcp dashboard build \
+        docker-build docker-up docker-down clean
 
 help: ## Lista os alvos disponiveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -44,6 +44,9 @@ corpus: ## Rebuild do corpus normativo a partir das fontes da W3C
 
 corpus-check: ## Confere o corpus versionado no repositorio
 	$(PYTHON) scripts/check_corpus.py
+
+dataset-check: ## Confere o conjunto golden (paginas de controle realmente limpas)
+	$(PYTHON) scripts/check_dataset.py
 
 eval: ## Gate offline (hermetico, sem rede e sem credencial)
 	$(PYTHON) -m evals.run_eval --suite golden --offline --fail-on-regression
