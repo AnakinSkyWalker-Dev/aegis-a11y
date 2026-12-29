@@ -1,0 +1,19 @@
+# O repositorio e versionado em LF, independentemente do autocrlf do Windows.
+# Sem isso, um checkout em Windows converte tudo para CRLF e o diff fica
+# ruidoso (e ja corrompeu um arquivo binario em outro projeto).
+
+* text=auto eol=lf
+
+# Binarios: nunca converter.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.npy binary
+*.whl binary
+*.tar.gz binary

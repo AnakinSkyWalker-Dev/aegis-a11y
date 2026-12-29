@@ -1,0 +1,72 @@
+# Aegis A11Y - orquestracao local.
+#
+# `docker compose up` sobe:
+#   - ollama : o daemon do modelo local (provider padrao);
+#   - api    : a API HTTP do Aegis (http://localhost:8000/docs);
+#   - dashboard : a interface Streamlit (http://localhost:8501).
+#
+# O modelo e baixado na primeira execucao:
+#   docker compose exec ollama ollama pull qwen3:8b
+
+services:
+  ollama:
+    image: ollama/ollama:0.17.1
+    container_name: aegis-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+    container_name: aegis-api
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      AEGIS_LLM_PROVIDER: ollama
+      AEGIS_LLM_BASE_URL: http://ollama:11434
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-qwen3:8b}
+      AEGIS_LLM_CONTEXT_WINDOW: "8192"
+      AEGIS_LLM_VISION: auto
+      AEGIS_EMBEDDING_PROVIDER: ${AEGIS_EMBEDDING_PROVIDER:-cohere}
+      AEGIS_EMBEDDING_MODEL: ${AEGIS_EMBEDDING_MODEL:-embed-multilingual-v3.0}
+      AEGIS_RERANKER_PROVIDER: ${AEGIS_RERANKER_PROVIDER:-cohere}
+      AEGIS_RERANKER_API_KEY: ${COHERE_API_KEY:-}
+      AEGIS_DATA_DIR: /app/.aegis
+    volumes:
+      - aegis-data:/app/.aegis
+
+  dashboard:
+    build:
+      context: .
+    container_name: aegis-dashboard
+    restart: unless-stopped
+    depends_on:
+      - api
+    command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    ports:
+      - "8501:8501"
+    environment:
+      AEGIS_LLM_PROVIDER: ollama
+      AEGIS_LLM_BASE_URL: http://ollama:11434
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-qwen3:8b}
+      AEGIS_API_URL: http://api:8000
+      AEGIS_DATA_DIR: /app/.aegis
+    volumes:
+      - aegis-data:/app/.aegis
+
+volumes:
+  ollama-models:
+  aegis-data:

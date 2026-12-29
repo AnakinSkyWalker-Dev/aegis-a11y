@@ -1,0 +1,37 @@
+# Contexto de build
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+
+# Dados e artefatos de runtime
+.aegis
+*.db
+*.sqlite3
+artifacts
+reports
+var
+
+# Configuracao local (contem credenciais)
+.env
+.env.*
+!.env.example
+
+# Documentacao e tooling
+docs
+README.md
+LICENSE
+CHANGELOG.md
+Makefile
+*.md
+
+# Testes e avaliacao (nao vao para a imagem)
+tests
+evals
+scripts
+dashboard
+.gitignore
+.dockerignore
