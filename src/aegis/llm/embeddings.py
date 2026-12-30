@@ -261,12 +261,34 @@ def build_embedder(
     dim: int = 1536,
     reranker_api_key: str = "",
 ) -> Embedder:
-    """Fabrica o embedder conforme o provedor configurado."""
+    """Fabrica o embedder conforme o provedor configurado.
+
+    Provider hospedado **sem credencial** nao derruba o pipeline: o embedder
+    cai para o deterministico (``hash``) e a recuperacao fica so com o
+    BM25 - o mesmo tratamento que o reranker ja recebia. Sem isso, um
+    ``.env`` com as variaveis em branco (o checklist do que existe)
+    deixaria o Aegis nem sequer iniciar.
+    """
     if provider == "openai":
+        if not api_key:
+            log.warning(
+                "embedder.degraded",
+                provider=provider,
+                reason="sem credencial: recuperacao densa indisponivel",
+            )
+            return HashEmbedder(dim=dim)
         return OpenAIEmbedder(api_key=api_key, base_url=base_url, model=model, dim=dim)
     if provider == "cohere":
+        key = reranker_api_key or api_key
+        if not key:
+            log.warning(
+                "embedder.degraded",
+                provider=provider,
+                reason="sem credencial: recuperacao densa indisponivel",
+            )
+            return HashEmbedder(dim=dim)
         return CohereEmbedder(
-            api_key=reranker_api_key or api_key,
+            api_key=key,
             model="embed-multilingual-v3.0",
             dim=1024,
         )

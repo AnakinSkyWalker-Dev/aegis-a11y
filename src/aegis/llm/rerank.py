@@ -111,8 +111,20 @@ def build_reranker(
     api_key: str = "",
     model: str = "rerank-multilingual-v3.0",
 ) -> Reranker:
-    """Fabrica o reranker conforme o provedor configurado."""
+    """Fabrica o reranker conforme o provedor configurado.
+
+    Provider hospedado **sem credencial** cai para o reranker inerte
+    (``none``): a fusao RRF continua valendo, so que sem a reordenacao
+    semantica do provider. E o mesmo tratamento que o embedder recebe.
+    """
     if provider == "cohere":
+        if not api_key:
+            log.warning(
+                "reranker.degraded",
+                provider=provider,
+                reason="sem credencial: fusao RRF sem reordenacao semantica",
+            )
+            return NoopReranker()
         return CohereReranker(api_key=api_key, model=model)
     if provider == "crossencoder":
         return CrossEncoderReranker(model=model)

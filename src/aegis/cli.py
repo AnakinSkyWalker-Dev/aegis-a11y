@@ -74,8 +74,12 @@ def doctor() -> None:
     )
     row(
         "Embeddings",
-        True,
-        f"{settings.embedding_provider} / {settings.embedding_model}",
+        settings.embedding_provider != "cohere" or bool(settings.reranker_api_key),
+        (
+            f"{settings.embedding_provider} / {settings.embedding_model}"
+            if settings.embedding_provider != "cohere" or settings.reranker_api_key
+            else f"{settings.embedding_provider} sem credencial: so BM25 (degradado)"
+        ),
     )
 
     corpus_file = settings.data_dir / "corpus" / "corpus.jsonl"
