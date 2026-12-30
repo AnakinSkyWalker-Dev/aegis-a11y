@@ -53,12 +53,21 @@ def stable_id(prefix: str, *parts: str | bytes) -> str:
 
 
 def normalize_url(url: str) -> str:
-    """Normaliza uma URL: remove fragmento, ordena query e normaliza a barra final."""
-    parsed = urlparse(url.strip())
-    if not parsed.scheme:
-        parsed = parsed._replace(scheme="https")
-    if not parsed.netloc:
-        raise ValueError(f"URL invalida: {url!r}")
+    """Normaliza uma URL para auditoria.
+
+    Aceita dominio sem esquema (``store.renext.com.br`` vira
+    ``https://store.renext.com.br/``), remove o fragmento e a barra final
+    redundante do caminho, preservando query string.
+    """
+    raw = url.strip()
+    if not raw:
+        raise ValueError(f"URL inválida: {url!r}")
+    if "://" not in raw:
+        raw = f"https://{raw.lstrip('/')}"
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        raise ValueError(f"URL inválida: {url!r}")
+    parsed = parsed._replace(scheme=parsed.scheme.lower())
     path = parsed.path or "/"
     if len(path) > 1 and path.endswith("/"):
         path = path.rstrip("/")

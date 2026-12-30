@@ -19,8 +19,9 @@ from typing import Any, cast
 import streamlit as st
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+for _path in (REPO_ROOT / "src", REPO_ROOT):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 from aegis.config import get_settings  # noqa: E402
 from aegis.models import AuditReport, Finding  # noqa: E402

@@ -1,0 +1,4 @@
+# Dependencias para o Streamlit Community Cloud (dashboard/app.py).
+# O pacote do projeto esta em src/ e o extra dashboard instala o Streamlit.
+-e .
+streamlit>=1.41
