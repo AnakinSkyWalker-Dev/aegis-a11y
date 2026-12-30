@@ -6,6 +6,30 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Corrigido
+
+- **Tipagem de testes e dashboard:** os dois passam no `mypy --strict` e
+  entraram no alvo do `Makefile` e no CI (junto com `scripts`). As fixtures
+  trocaram `callable` por `Callable[..., ...]`, os `dict`/`list` ganharam
+  parâmetros genéricos e o `pytest-asyncio` ficou sem warning
+  (`asyncio_default_fixture_loop_scope`).
+- **Empacotamento:** o wheel passa a incluir o pacote `evals` e o corpus
+  normativo (`aegis/data/corpus.jsonl`). `aegis eval` e o modo offline
+  funcionam fora do repositório — validado com o wheel extraído em diretório
+  limpo. `PROJECT_ROOT` cai para o diretório atual quando instalado, e
+  pipeline, `doctor`, `corpus stats` e dashboard encontram o corpus empacotado.
+- **Índice de recuperação:** invalida também quando o conteúdo do corpus muda
+  (`chunks_hash` no `meta.json`), não só quando versão ou embedder mudam.
+- **Embeddings:** `build_embedder` respeita `AEGIS_EMBEDDING_MODEL` e
+  `AEGIS_EMBEDDING_DIM` no Cohere e usa o modelo local padrão no fastembed.
+- **`doctor`:** resolve o diretório de browsers do Playwright por SO (ou
+  `PLAYWRIGHT_BROWSERS_PATH`), reconhece corpus empacotado e só mostra a dica
+  de `aegis corpus build` quando o corpus falta.
+- **Conteúdo:** corrige textos corrompidos no corpus jurídico (Lei
+  14.133/2021, Lei 8.213/1991, LGPD) e no caso golden `clean_article`;
+  arquivos JSONL passam a ser gravados com LF (`newline="\n"`).
+- **Dependências:** `uv.lock` ressincronizado (inclui `lxml`).
+
 ## [0.1.0] — 2026-12-30
 
 Primeira versão pública do Aegis A11Y: auditor de acessibilidade web

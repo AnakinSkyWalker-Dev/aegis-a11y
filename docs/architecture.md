@@ -90,8 +90,9 @@ benefícios, 38 regras de teste, 40 de metodologia (WCAG-EM), 10 de técnica
 
 O índice de embeddings é persistido (reaproveitar evita re-embeder 461 chunks
 a cada carga) e é **invalidado** quando deixa de servir: quando a estratégia de
-indexação muda (`INDEX_VERSION`) e quando o **embedder** muda. A validação é
-pela *identidade* do embedder (provedor, modelo e dimensão), não só pela
+indexação muda (`INDEX_VERSION`), quando o **embedder** muda e quando o
+**conteúdo do corpus** muda (`chunks_hash` no `meta.json`). A validação do
+embedder é pela *identidade* (provedor, modelo e dimensão), não só pela
 dimensão — dois embedders com 1024 dimensões produzem vetores em espaços
 vetoriais diferentes, e comparar a consulta de um com o corpus do outro
 devolve ruído em vez de resposta. Ver
