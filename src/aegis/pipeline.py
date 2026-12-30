@@ -93,7 +93,7 @@ class Pipeline:
             rebuild_corpus=rebuild_corpus,
         )
 
-        if offline or not settings.has_live_llm():
+        if offline or settings.offline or not settings.has_live_llm():
             llm: LLMClient = FakeLLM()
             offline = True
             log.info("pipeline.offline_mode")

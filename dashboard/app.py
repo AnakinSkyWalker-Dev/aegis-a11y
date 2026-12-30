@@ -10,13 +10,22 @@ Execucao::
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
 import streamlit as st
+
+with contextlib.suppress(Exception):
+    # No Streamlit Cloud as configuracoes vem de Secrets (TOML); expoe como env
+    # antes de o aegis.config carregar o Settings (que le AEGIS_*).
+    for _key, _value in st.secrets.items():
+        if isinstance(_value, (str, int, float, bool)):
+            os.environ.setdefault(str(_key), str(_value))
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 for _path in (REPO_ROOT / "src", REPO_ROOT):

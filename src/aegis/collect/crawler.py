@@ -13,6 +13,10 @@ agente precisa para julgar:
 from __future__ import annotations
 
 import asyncio
+import os
+import shutil
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal, cast
@@ -37,6 +41,60 @@ _WAIT_UNTIL_BY_NAME: Final[dict[str, _WaitUntil]] = {
     "load": "load",
     "networkidle": "networkidle",
 }
+
+
+def _system_chromium_path() -> str | None:
+    """Localiza um Chromium/Chrome do sistema (Cloud/Docker/Linux)."""
+    override = os.environ.get("AEGIS_BROWSER_EXECUTABLE", "").strip()
+    if override and Path(override).exists():
+        return override
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            return found
+    for candidate in (
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+    ):
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
+def _looks_like_missing_browser(exc: Exception) -> bool:
+    """True quando o Playwright acusa o binario do navegador ausente."""
+    text = str(exc)
+    return (
+        "Executable doesn't exist" in text
+        or "Please run the following command to download new browsers" in text
+    )
+
+
+def _install_playwright_chromium() -> bool:
+    """Baixa o Chromium do Playwright uma vez (ex.: Streamlit Cloud)."""
+    log.warning("playwright.browser_missing_installing")
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "playwright", "install", "chromium"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )
+    except Exception as exc:  # pragma: no cover - falha de rede/ambiente
+        log.warning("playwright.browser_install_failed", error=str(exc))
+        return False
+    if proc.returncode != 0:  # pragma: no cover - falha de download
+        log.warning(
+            "playwright.browser_install_failed",
+            returncode=proc.returncode,
+            output=(proc.stderr or proc.stdout)[-500:],
+        )
+        return False
+    log.info("playwright.browser_installed")
+    return True
 
 
 def _wait_until(value: str) -> _WaitUntil:
@@ -201,7 +259,21 @@ class PageCollector:
         timeout = self.timeout_ms
 
         async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch(headless=self.headless)
+            launch_kwargs: dict[str, Any] = {"headless": self.headless}
+            system_chromium = _system_chromium_path()
+            if system_chromium is not None:
+                launch_kwargs["executable_path"] = system_chromium
+                launch_kwargs["args"] = ["--no-sandbox", "--disable-dev-shm-usage"]
+            try:
+                browser = await playwright.chromium.launch(**launch_kwargs)
+            except Exception as exc:
+                if system_chromium is not None:
+                    log.warning("capture.system_chromium_failed", error=str(exc))
+                if system_chromium is not None or _looks_like_missing_browser(exc):
+                    await asyncio.to_thread(_install_playwright_chromium)
+                    browser = await playwright.chromium.launch(headless=self.headless)
+                else:
+                    raise
             context = await browser.new_context(
                 user_agent=self.user_agent,
                 viewport={"width": self.viewport[0], "height": self.viewport[1]},
