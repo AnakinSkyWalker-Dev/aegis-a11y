@@ -3,7 +3,7 @@
 O modo estrito da API OpenAI (e o *tool use* forcado da Anthropic) exigem que
 o JSON Schema seja "strict": todas as propriedades obrigatorias, sem
 ``additionalProperties``, sem campos ``default`` e sem ``title``. O Pydantic
-gera um schema equivalente, porem com制冷-layers extras que o provedor recusa.
+gera um schema equivalente, porem com camadas extras que o provedor recusa.
 
 Este modulo normaliza o schema para que a saida do LLM seja sempre parseavel
 sem fallback de regex.
