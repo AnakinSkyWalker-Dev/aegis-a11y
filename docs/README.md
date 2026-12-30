@@ -1,5 +1,7 @@
 # Documentação do Aegis A11Y
 
+**Demo online:** https://aegis-a11y.streamlit.app
+
 | Documento | O que responde |
 |---|---|
 | [architecture.md](architecture.md) | como o sistema funciona e por que cada peça existe |

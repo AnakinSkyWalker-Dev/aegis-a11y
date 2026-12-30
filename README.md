@@ -1,5 +1,10 @@
 # Aegis A11Y
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://aegis-a11y.streamlit.app)
+[![CI](https://github.com/AnakinSkyWalker-Dev/aegis-a11y/actions/workflows/ci.yml/badge.svg)](https://github.com/AnakinSkyWalker-Dev/aegis-a11y/actions/workflows/ci.yml)
+
+**▶ Demo online: [aegis-a11y.streamlit.app](https://aegis-a11y.streamlit.app)**
+
 **Auditor de acessibilidade web (WCAG 2.2 AA) com IA verificada em evidência.**
 
 Um agente que encontra o que o `axe-core` não encontra — e que **abstém**
@@ -275,7 +280,10 @@ Referência: [`docs/api.md`](docs/api.md).
 `auditar_html`, `verificar_criterio`, `resumir_relatorio`. É o modo de uso
 para agentes de código: o editor audita a página que está na tela.
 
-**Dashboard** — Streamlit: auditar, histórico, corpus, sobre.
+**Dashboard** — Streamlit: auditar, histórico, corpus, sobre. Online em
+**[aegis-a11y.streamlit.app](https://aegis-a11y.streamlit.app)** (a aba Corpus
+funciona sem credencial; auditorias completas no plano gratuito exigem
+configurar um provider de LLM e Chromium).
 
 ## Repositório
 
@@ -356,6 +364,8 @@ against hosted providers; the invariants live in the code, not in the model.
   hermetic offline evaluation gate for CI
 - FastAPI, MCP server (6 tools), Streamlit dashboard, self-contained HTML and
   SARIF 2.1.0 reports
+
+**Live demo:** https://aegis-a11y.streamlit.app
 
 See [`docs/`](docs/) for the full documentation (PT-BR).
 

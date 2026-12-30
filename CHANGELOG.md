@@ -6,6 +6,16 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Adicionado
+
+- **Demo pública:** https://aegis-a11y.streamlit.app (Streamlit Community
+  Cloud, `dashboard/app.py`, Python 3.12, `requirements.txt`), com link em
+  destaque no README, `docs/deploy.md` e no campo Website do repositório.
+- **URLs sem esquema:** `store.renext.com.br` vira
+  `https://store.renext.com.br/` automaticamente em CLI, API, MCP e dashboard
+  (`normalize_url`), preservando caminho e query e rejeitando esquemas não
+  HTTP(S). Coberto por `tests/test_utils.py`.
+
 ### Corrigido
 
 - **Tipagem de testes e dashboard:** os dois passam no `mypy --strict` e

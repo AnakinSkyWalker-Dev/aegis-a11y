@@ -1,8 +1,20 @@
 # Guia de deploy
 
 O Aegis é **provider-agnostic**: o mesmo código roda com o modelo local
-(Ollama) ou com um modelo hospedado. A escolha muda três coisas — latência,
+(Ollama) ou com um modelo hospedado. A escolha muda três coisas - latência,
 custo e onde os dados da página auditada transitam. O resto é idêntico.
+
+## Demo pública (Streamlit Community Cloud)
+
+**https://aegis-a11y.streamlit.app** — deploy gratuito do dashboard
+(`dashboard/app.py`, Python 3.12, dependências em `requirements.txt`), conectado
+ao repositório `AnakinSkyWalker-Dev/aegis-a11y` na branch `main`. Cada push
+atualiza o app automaticamente.
+
+No plano gratuito não há Ollama local, Chromium nem chaves de API por padrão:
+a aba **Corpus** e a busca no corpus normativo funcionam; para auditorias
+completas no app público é preciso configurar um provider hospedado e um
+ambiente com navegador.
 
 ## Opção A — tudo local (privacidade, custo zero)
 
