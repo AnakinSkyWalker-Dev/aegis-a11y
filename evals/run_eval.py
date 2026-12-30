@@ -70,7 +70,7 @@ def load_suite(suite: str) -> list[EvalCase]:
     """Carrega todos os casos de uma suite."""
     directory = suite_directory(suite)
     if not directory.exists():
-        raise FileNotFoundError(f"suite inexistente: {directory}")
+        raise FileNotFoundError(f"suíte inexistente: {directory}")
     cases: list[EvalCase] = []
     for path in sorted(directory.glob("*.jsonl")):
         cases.extend(load_cases(path))
@@ -98,7 +98,7 @@ def run_suite(
         cases = [case for case in cases if case.id in wanted]
         missing = wanted - {case.id for case in cases}
         if missing:
-            raise KeyError(f"casos inexistentes na suite '{suite}': {sorted(missing)}")
+            raise KeyError(f"casos inexistentes na suíte '{suite}': {sorted(missing)}")
     if limit:
         cases = cases[:limit]
 
@@ -238,7 +238,7 @@ def main() -> int:
     parser.add_argument(
         "--ids",
         default="",
-        help="Ids de casos especificos, separados por virgula (ex.: clean_landing,synth_img_missing_alt).",
+        help="Ids de casos específicos, separados por vírgula (ex.: clean_landing,synth_img_missing_alt).",
     )
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--judge", action="store_true")
@@ -246,7 +246,7 @@ def main() -> int:
     parser.add_argument(
         "--fail-on-regression",
         action="store_true",
-        help="Sai com codigo 1 se alguma metrica ficar abaixo do limiar.",
+        help="Sai com código 1 se alguma métrica ficar abaixo do limiar.",
     )
     args = parser.parse_args()
 

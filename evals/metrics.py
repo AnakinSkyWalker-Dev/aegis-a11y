@@ -304,8 +304,8 @@ def outcome_from_report(
     technical_failures = len(technical) or report.stats.technical_failures
     error = ""
     if technical_failures:
-        detail = technical[0].reason if technical else "falha tecnica registrada"
-        error = f"falha tecnica do provider ({technical_failures}): {detail}"
+        detail = technical[0].reason if technical else "falha técnica registrada"
+        error = f"falha técnica do provider ({technical_failures}): {detail}"
 
     return CaseOutcome(
         case_id=case.id,

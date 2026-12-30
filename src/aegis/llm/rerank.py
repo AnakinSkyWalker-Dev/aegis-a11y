@@ -122,7 +122,7 @@ def build_reranker(
             log.warning(
                 "reranker.degraded",
                 provider=provider,
-                reason="sem credencial: fusao RRF sem reordenacao semantica",
+                reason="sem credencial: fusão RRF sem reordenação semântica",
             )
             return NoopReranker()
         return CohereReranker(api_key=api_key, model=model)

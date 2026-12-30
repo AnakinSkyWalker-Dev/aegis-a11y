@@ -79,7 +79,7 @@ def to_sarif(report: AuditReport, *, tool_name: str = "aegis-a11y") -> dict[str,
                 "level": _SEVERITY_TO_LEVEL.get(finding.severity, "warning"),
                 "message": {
                     "text": f"[WCAG {finding.sc_id} / {finding.level}] {finding.summary}\n\n"
-                    f"{finding.detail}\n\nCorrecao: {finding.remediation}"
+                    f"{finding.detail}\n\nCorreção: {finding.remediation}"
                 },
                 "locations": [_location_for(finding)],
                 "partialFingerprints": {
@@ -103,7 +103,7 @@ def to_sarif(report: AuditReport, *, tool_name: str = "aegis-a11y") -> dict[str,
                 "tool": {
                     "driver": {
                         "name": tool_name,
-                        "informationUri": "https://github.com/OWNER/aegis-a11y",
+                        "informationUri": "https://github.com/DarttVader/aegis-a11y",
                         "version": "0.1.0",
                         "rules": list(rules.values()),
                     }

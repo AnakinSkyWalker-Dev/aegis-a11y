@@ -33,7 +33,7 @@ log = get_logger(__name__)
 
 app = typer.Typer(
     name="aegis",
-    help="Auditor de acessibilidade web com IA verificada em evidencia.",
+    help="Auditor de acessibilidade web com IA verificada em evidência.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -43,11 +43,11 @@ app.add_typer(corpus_app, name="corpus")
 
 @app.command()
 def doctor() -> None:
-    """Verifica o ambiente: credenciais, corpus, navegador e indice."""
+    """Verifica o ambiente: credenciais, corpus, navegador e índice."""
     configure_logging(level="WARNING")
     settings = get_settings()
 
-    table = Table(title="Aegis - diagnostico do ambiente", show_lines=False)
+    table = Table(title="Aegis - diagnóstico do ambiente", show_lines=False)
     table.add_column("Item", style="cyan")
     table.add_column("Estado")
     table.add_column("Detalhe")
@@ -80,7 +80,7 @@ def doctor() -> None:
         (
             f"{settings.embedding_provider} / {settings.embedding_model}"
             if settings.embedding_provider != "cohere" or settings.reranker_api_key
-            else f"{settings.embedding_provider} sem credencial: so BM25 (degradado)"
+            else f"{settings.embedding_provider} sem credencial: só BM25 (degradado)"
         ),
     )
 
@@ -92,13 +92,13 @@ def doctor() -> None:
         corpus_ok, corpus_detail = True, str(corpus_file)
     elif packaged_corpus is not None:
         corpus_ok = True
-        corpus_detail = f"{packaged_corpus} (empacotado; sera copiado no primeiro uso)"
+        corpus_detail = f"{packaged_corpus} (empacotado; será copiado no primeiro uso)"
     else:
         corpus_ok, corpus_detail = False, str(corpus_file)
     row("Corpus", corpus_ok, corpus_detail)
 
     index_dir = settings.data_dir / "index"
-    row("Indice", (index_dir / "chunks.jsonl").exists(), str(index_dir))
+    row("Índice", (index_dir / "chunks.jsonl").exists(), str(index_dir))
 
     browsers = _playwright_browsers_dir()
     row("Playwright", browsers.exists(), str(browsers))
@@ -115,17 +115,17 @@ def doctor() -> None:
 def corpus_build(
     rebuild: Annotated[bool, typer.Option("--rebuild", help="Recria o corpus do zero.")] = False,
     no_understanding: Annotated[
-        bool, typer.Option("--no-understanding", help="Pula as paginas Understanding.")
+        bool, typer.Option("--no-understanding", help="Pula as páginas Understanding.")
     ] = False,
 ) -> None:
-    """Constroi o corpus normativo (WCAG 2.2 + WCAG-EM + APG + lei brasileira)."""
+    """Constrói o corpus normativo (WCAG 2.2 + WCAG-EM + APG + lei brasileira)."""
     from aegis.rag.corpus import CorpusBuilder, corpus_stats, save_chunks
 
     settings = get_settings()
     corpus_file = settings.data_dir / "corpus" / "corpus.jsonl"
     if corpus_file.exists() and not rebuild:
         console.print(
-            f"[yellow]Corpus ja existe em {corpus_file}. Use --rebuild para recriar.[/yellow]"
+            f"[yellow]Corpus já existe em {corpus_file}. Use --rebuild para recriar.[/yellow]"
         )
         return
 
@@ -141,12 +141,12 @@ def corpus_build(
     console.print(Panel(f"[bold]{stats['total']}[/bold] chunks salvos em {corpus_file}"))
     console.print(f"Por fonte: {stats['by_source']}")
     console.print(f"Por tipo: {stats['by_kind']}")
-    console.print(f"Criterios unicos: {stats['unique_sc']}")
+    console.print(f"Critérios únicos: {stats['unique_sc']}")
 
 
 @corpus_app.command("stats")
 def corpus_stats_cmd() -> None:
-    """Mostra as estatisticas do corpus local."""
+    """Mostra as estatísticas do corpus local."""
     from aegis.rag.corpus import corpus_stats, find_packaged_corpus, load_chunks
 
     settings = get_settings()
@@ -166,15 +166,15 @@ def corpus_stats_cmd() -> None:
 def audit(
     url: Annotated[str, typer.Argument(help="URL a auditar.")],
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Diretorio de saida dos artefatos.")
+        Path | None, typer.Option("--output", "-o", help="Diretório de saída dos artefatos.")
     ] = None,
-    html: Annotated[bool, typer.Option("--html", help="Gera relatorio HTML.")] = True,
-    sarif: Annotated[bool, typer.Option("--sarif", help="Gera relatorio SARIF.")] = False,
+    html: Annotated[bool, typer.Option("--html", help="Gera relatório HTML.")] = True,
+    sarif: Annotated[bool, typer.Option("--sarif", help="Gera relatório SARIF.")] = False,
     offline: Annotated[
-        bool, typer.Option("--offline", help="Roda sem LLM (backend deterministico).")
+        bool, typer.Option("--offline", help="Roda sem LLM (backend determinístico).")
     ] = False,
 ) -> None:
-    """Audita uma URL e grava os relatorios."""
+    """Audita uma URL e grava os relatórios."""
     from aegis.pipeline import Pipeline
     from aegis.report.html import render_html_report
     from aegis.report.sarif import to_sarif
@@ -211,11 +211,11 @@ def audit(
 
 @app.command("eval")
 def evaluate(
-    suite: Annotated[str, typer.Option("--suite", help="Suite de avaliacao.")] = "golden",
+    suite: Annotated[str, typer.Option("--suite", help="Suíte de avaliação.")] = "golden",
     limit: Annotated[int | None, typer.Option("--limit", help="Limita os casos.")] = None,
     ids: Annotated[
         str,
-        typer.Option("--ids", help="Ids de casos especificos, separados por virgula."),
+        typer.Option("--ids", help="Ids de casos específicos, separados por vírgula."),
     ] = "",
     offline: Annotated[
         bool, typer.Option("--offline", help="Roda sem chamar o LLM (smoke test).")
@@ -227,13 +227,13 @@ def evaluate(
         ),
     ] = False,
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Salva o relatorio JSON.")
+        Path | None, typer.Option("--output", "-o", help="Salva o relatório JSON.")
     ] = None,
     fail_under: Annotated[
-        float | None, typer.Option("--fail-under", help="Falha se a metrica ficar abaixo.")
+        float | None, typer.Option("--fail-under", help="Falha se a métrica ficar abaixo.")
     ] = None,
 ) -> None:
-    """Roda o harness de avaliacao contra o conjunto golden."""
+    """Roda o harness de avaliação contra o conjunto golden."""
     from evals.run_eval import run_suite
 
     selected = [item.strip() for item in ids.split(",") if item.strip()]
@@ -246,8 +246,8 @@ def evaluate(
         case_ids=selected or None,
     )
 
-    table = Table(title=f"Metricas - {suite}")
-    table.add_column("Metrica")
+    table = Table(title=f"Métricas - {suite}")
+    table.add_column("Métrica")
     table.add_column("Valor", justify="right")
     table.add_column("Limiar", justify="right")
     table.add_column("Estado")
@@ -269,7 +269,7 @@ def evaluate(
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
-        console.print(f"[green]Relatorio:[/green] {output}")
+        console.print(f"[green]Relatório:[/green] {output}")
 
     failed = [metric for metric in report.metrics if metric.passed is False]
     if failed or (
@@ -309,7 +309,7 @@ def mcp(
 
 
 def _playwright_browsers_dir() -> Path:
-    """Diretorio de browsers do Playwright conforme o sistema operacional."""
+    """Diretório de browsers do Playwright conforme o sistema operacional."""
     override = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
     if override:
         return Path(override)
@@ -336,27 +336,27 @@ def _probe_ollama(settings: Settings) -> tuple[bool, str]:
         installed = [item["name"] for item in tags.json().get("models", [])]
         detail = f"{model} | daemon {version.json().get('version', '?')} | {len(installed)} modelos"
         if model and model not in installed:
-            detail += f" | ATENCAO: '{model}' nao esta instalado"
+            detail += f" | ATENÇÃO: '{model}' não está instalado"
         return model in installed, detail
     except Exception as exc:
-        return False, f"{base_url} nao respondeu ({exc})"
+        return False, f"{base_url} não respondeu ({exc})"
 
 
 def _print_report_summary(report: AuditReport) -> None:
-    """Imprime um resumo do relatorio no terminal."""
+    """Imprime um resumo do relatório no terminal."""
     table = Table(title=f"Resumo - {report.url}")
-    table.add_column("Metrica")
+    table.add_column("Métrica")
     table.add_column("Valor", justify="right")
     stats = report.stats
     table.add_row("Achados", str(len(report.findings)))
     table.add_row("axe-core", str(stats.axe_violations))
     table.add_row("Agente", str(stats.findings_reported))
-    table.add_row("Abstencoes", str(stats.abstentions))
+    table.add_row("Abstenções", str(stats.abstentions))
     table.add_row("Refutados", str(stats.refutations))
     table.add_row("Chamadas LLM", str(stats.llm_calls))
     table.add_row("Tokens", f"{stats.tokens_in} in / {stats.tokens_out} out")
     table.add_row("Custo", f"${stats.cost_usd:.4f}")
-    table.add_row("Duracao", f"{stats.duration_ms / 1000:.1f}s")
+    table.add_row("Duração", f"{stats.duration_ms / 1000:.1f}s")
     console.print(table)
 
 

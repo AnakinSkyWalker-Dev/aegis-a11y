@@ -258,7 +258,7 @@ def _apply(template: str, injections: list[Injection]) -> str:
     html = template
     for injection in injections:
         if injection.old not in html:
-            raise ValueError(f"trecho nao encontrado para a injecao {injection.name!r}")
+            raise ValueError(f"trecho não encontrado para a injeção {injection.name!r}")
         html = html.replace(injection.old, injection.new, 1)
     return html.format(styles=BASE_STYLES)
 

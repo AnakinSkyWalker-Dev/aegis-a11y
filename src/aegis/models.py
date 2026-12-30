@@ -20,7 +20,7 @@ def utcnow() -> datetime:
 
 
 class ConformanceLevel(StrEnum):
-    """Nivel de conformidade WCAG."""
+    """Nível de conformidade WCAG."""
 
     A = "A"
     AA = "AA"
@@ -41,14 +41,14 @@ class FindingSource(StrEnum):
     """Origem do achado."""
 
     AXE = "axe"
-    """Detectado pelo motor deterministico (axe-core). Confianca alta por construcao."""
+    """Detectado pelo motor determinístico (axe-core). Confiança alta por construção."""
 
     AGENT = "agent"
-    """Detectado pelo agente LLM, com verificacao e evidencia."""
+    """Detectado pelo agente LLM, com verificação e evidência."""
 
 
 class Verdict(StrEnum):
-    """Resultado da etapa de verificacao cetica."""
+    """Resultado da etapa de verificação cética."""
 
     CONFIRMED = "confirmed"
     REFUTED = "refuted"
@@ -56,39 +56,39 @@ class Verdict(StrEnum):
 
 
 class NormativeRef(BaseModel):
-    """Referencia normativa que fundamenta um achado."""
+    """Referência normativa que fundamenta um achado."""
 
     model_config = ConfigDict(frozen=True)
 
     source: str = Field(description="Ex.: 'WCAG 2.2', 'ARIA APG', 'Lei 14.133/2021'")
-    sc_id: str | None = Field(default=None, description="Identificador do criterio, ex.: '2.4.4'")
-    title: str = Field(description="Titulo do criterio ou do artigo")
+    sc_id: str | None = Field(default=None, description="Identificador do critério, ex.: '2.4.4'")
+    title: str = Field(description="Título do critério ou do artigo")
     level: ConformanceLevel | None = Field(default=None)
-    excerpt: str = Field(description="Trecho literal e citavel da norma")
+    excerpt: str = Field(description="Trecho literal e citável da norma")
     url: str | None = Field(default=None)
     chunk_id: str | None = Field(default=None, description="Chunk do corpus de onde veio")
 
 
 class Evidence(BaseModel):
-    """Evidencia verificavel que sustenta um achado.
+    """Evidência verificável que sustenta um achado.
 
-    Regra de ouro do Aegis: um achado sem evidencia nao existe.
+    Regra de ouro do Aegis: um achado sem evidência não existe.
     """
 
     model_config = ConfigDict(frozen=True)
 
     source_url: str
     selector: str = Field(description="Seletor CSS do elemento avaliado")
-    dom_path: str = Field(description="Caminho hierarquico (body > main > ul > li:nth-child(2))")
+    dom_path: str = Field(description="Caminho hierárquico (body > main > ul > li:nth-child(2))")
     html_excerpt: str = Field(description="Trecho de HTML, truncado")
     text_excerpt: str = Field(description="Texto renderizado relevante")
     attributes: dict[str, str] = Field(default_factory=dict)
     screenshot_path: str | None = Field(default=None, description="Caminho relativo da captura")
     screenshot_box: list[float] | None = Field(
-        default=None, description="Caixa [x, y, width, height] em pixels da evidencia"
+        default=None, description="Caixa [x, y, width, height] em pixels da evidência"
     )
     page_screenshot: str | None = Field(
-        default=None, description="Caminho relativo da captura de pagina inteira"
+        default=None, description="Caminho relativo da captura de página inteira"
     )
     axe_rule_id: str | None = Field(
         default=None, description="Regra axe-core equivalente, se houver"
@@ -99,23 +99,23 @@ class Finding(BaseModel):
     """Um problema de acessibilidade detectado e verificado."""
 
     id: str
-    sc_id: str = Field(description="Criterio de sucesso WCAG, ex.: '2.4.4'")
+    sc_id: str = Field(description="Critério de sucesso WCAG, ex.: '2.4.4'")
     sc_title: str
     level: ConformanceLevel
     severity: Severity
-    summary: str = Field(description="Titulo curto do problema, em pt-BR")
-    detail: str = Field(description="Explicacao do porque falha, em pt-BR")
-    impact: str = Field(default="", description="Impacto para a pessoa usuario")
-    remediation: str = Field(description="Como corrigir, em linguagem pratica")
+    summary: str = Field(description="Título curto do problema, em pt-BR")
+    detail: str = Field(description="Explicação de por que falha, em pt-BR")
+    impact: str = Field(default="", description="Impacto para a pessoa usuária")
+    remediation: str = Field(description="Como corrigir, em linguagem prática")
     code_fix: str | None = Field(default=None, description="Patch HTML/CSS sugerido")
     evidence: list[Evidence] = Field(min_length=1)
     normative_refs: list[NormativeRef] = Field(default_factory=list)
     source: FindingSource
     confidence: float = Field(ge=0.0, le=1.0)
-    verified: bool = Field(default=False, description="Passou pela etapa de verificacao cetica")
+    verified: bool = Field(default=False, description="Passou pela etapa de verificação cética")
     verdict: Verdict | None = Field(default=None)
     legal_note: str | None = Field(
-        default=None, description="Enquadramento legal brasileiro aplicavel, quando houver"
+        default=None, description="Enquadramento legal brasileiro aplicável, quando houver"
     )
 
     @model_validator(mode="after")
@@ -144,16 +144,16 @@ class Abstention(BaseModel):
 
     kind: Literal["epistemic", "technical"] = Field(
         default="epistemic",
-        description="Abstencao deliberada ou falha tecnica do provider",
+        description="Abstenção deliberada ou falha técnica do provider",
     )
-    sc_candidates: list[str] = Field(description="Criterios que-o agente considerou")
-    reason: str = Field(description="Por que nao houve achado reportavel")
+    sc_candidates: list[str] = Field(description="Critérios que o agente considerou")
+    reason: str = Field(description="Por que não houve achado reportável")
     confidence: float = Field(ge=0.0, le=1.0)
     evidence_summary: str = Field(default="")
 
 
 class CoverageReport(BaseModel):
-    """Cobertura por criterio de sucesso."""
+    """Cobertura por critério de sucesso."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -161,12 +161,12 @@ class CoverageReport(BaseModel):
     criteria_detected: dict[str, int] = Field(default_factory=dict)
     criteria_zero_coverage: list[str] = Field(
         default_factory=list,
-        description="Criterios sem cobertura automatica (gap conhecido do axe-core)",
+        description="Critérios sem cobertura automática (gap conhecido do axe-core)",
     )
 
 
 class AuditStats(BaseModel):
-    """Metricas de execucao de uma auditoria."""
+    """Métricas de execução de uma auditoria."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -201,12 +201,12 @@ class AuditReport(BaseModel):
 
     @property
     def confirmed_findings(self) -> list[Finding]:
-        """Achados que passaram pela verificacao."""
+        """Achados que passaram pela verificação."""
         return [f for f in self.findings if f.verified]
 
     @property
     def by_criterion(self) -> dict[str, list[Finding]]:
-        """Achados agrupados por criterio de sucesso."""
+        """Achados agrupados por critério de sucesso."""
         grouped: dict[str, list[Finding]] = {}
         for finding in self.findings:
             grouped.setdefault(finding.sc_id, []).append(finding)
@@ -238,7 +238,7 @@ class NormativeChunk(BaseModel):
 
 
 class RetrievalHit(BaseModel):
-    """Resultado de recuperacao no corpus normativo."""
+    """Resultado de recuperação no corpus normativo."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -251,7 +251,7 @@ class RetrievalHit(BaseModel):
 
 
 class EvalCase(BaseModel):
-    """Caso do conjunto golden de avaliacao."""
+    """Caso do conjunto golden de avaliação."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -259,15 +259,15 @@ class EvalCase(BaseModel):
     suite: str = "golden"
     kind: str = Field(description="synthetic | real | abstention")
     url: str
-    page_html: str | None = Field(default=None, description="HTML local (casos sinteticos)")
-    injected: list[str] = Field(default_factory=list, description="Violacoes injetadas")
+    page_html: str | None = Field(default=None, description="HTML local (casos sintéticos)")
+    injected: list[str] = Field(default_factory=list, description="Violações injetadas")
     expected_sc_ids: list[str] = Field(default_factory=list)
     expected_axe_rules: list[str] = Field(default_factory=list)
     notes: str = ""
 
 
 class MetricSummary(BaseModel):
-    """Resultado agregado de metricas de avaliacao."""
+    """Resultado agregado de métricas de avaliação."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -279,7 +279,7 @@ class MetricSummary(BaseModel):
 
 
 class EvalReport(BaseModel):
-    """Relatorio de uma execucao do harness de avaliacao."""
+    """Relatório de uma execução do harness de avaliação."""
 
     model_config = ConfigDict(frozen=True)
 

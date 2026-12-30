@@ -80,9 +80,9 @@ class EvidenceGate:
             reasons.append(f"seletor inexistente na captura: {candidate.selector}")
         else:
             if element.aria_hidden:
-                reasons.append("elemento esta dentro de aria-hidden")
+                reasons.append("elemento está dentro de aria-hidden")
             if not element.visible:
-                reasons.append("elemento nao esta visivel")
+                reasons.append("elemento não está visível")
 
         excerpt = (evidence_excerpt or "").strip()
         if not excerpt:
@@ -96,7 +96,7 @@ class EvidenceGate:
                 and normalized_excerpt not in normalized_source
                 and not self._loose_match(normalized_excerpt, normalized_source)
             ):
-                reasons.append("evidence_excerpt nao confere com o HTML capturado")
+                reasons.append("evidence_excerpt não confere com o HTML capturado")
 
         confidence = 1.0 if not reasons else max(0.0, 1.0 - 0.35 * len(reasons))
         return GateResult(passed=not reasons, reasons=reasons, confidence=confidence)
@@ -123,7 +123,7 @@ class NormativeGate:
         if cleaned not in self.known_sc_ids:
             return GateResult(
                 passed=False,
-                reasons=[f"criterio inexistente na WCAG 2.2: {cleaned}"],
+                reasons=[f"critério inexistente na WCAG 2.2: {cleaned}"],
                 confidence=0.0,
             )
         return GateResult(passed=True, reasons=[], confidence=1.0)

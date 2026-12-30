@@ -37,7 +37,7 @@ configure_logging(level="INFO")
 app = FastAPI(
     title="Aegis A11Y API",
     version="0.1.0",
-    description=("Auditoria de acessibilidade web (WCAG 2.2 AA) com IA verificada em evidencia."),
+    description=("Auditoria de acessibilidade web (WCAG 2.2 AA) com IA verificada em evidência."),
 )
 
 _pipeline: Pipeline | None = None
@@ -68,7 +68,7 @@ class AuditRequest(BaseModel):
 
     url: str = Field(description="URL a auditar", examples=["https://exemplo.com"])
     include_axe: bool = Field(default=True, description="Inclui as violacoes do axe-core")
-    save: bool = Field(default=True, description="Persiste o relatorio em disco")
+    save: bool = Field(default=True, description="Persiste o relatório em disco")
 
 
 @app.get("/health")
@@ -178,7 +178,7 @@ def get_audit_html(
     """
     report = store.load(report_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="Relatorio nao encontrado")
+        raise HTTPException(status_code=404, detail="Relatório não encontrado")
     return HTMLResponse(render_html_report(report))
 
 
@@ -190,7 +190,7 @@ def get_audit_sarif(
     """Relatorio em SARIF 2.1.0."""
     report = store.load(report_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="Relatorio nao encontrado")
+        raise HTTPException(status_code=404, detail="Relatório não encontrado")
     return to_sarif(report)
 
 
@@ -202,7 +202,7 @@ def get_audit(
     """Le um relatorio pelo id."""
     report = store.load(report_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="Relatorio nao encontrado")
+        raise HTTPException(status_code=404, detail="Relatório não encontrado")
     return report
 
 

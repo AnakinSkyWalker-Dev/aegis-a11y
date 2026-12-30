@@ -307,7 +307,7 @@ def build_embedder(
             log.warning(
                 "embedder.degraded",
                 provider=provider,
-                reason="sem credencial: recuperacao densa indisponivel",
+                reason="sem credencial: recuperação densa indisponível",
             )
             return HashEmbedder(dim=dim or 512)
         return OpenAIEmbedder(
@@ -322,7 +322,7 @@ def build_embedder(
             log.warning(
                 "embedder.degraded",
                 provider=provider,
-                reason="sem credencial: recuperacao densa indisponivel",
+                reason="sem credencial: recuperação densa indisponível",
             )
             return HashEmbedder(dim=dim or 512)
         return CohereEmbedder(

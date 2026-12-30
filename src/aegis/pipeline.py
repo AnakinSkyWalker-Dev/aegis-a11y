@@ -179,7 +179,7 @@ class Pipeline:
             chunks = build_default_corpus()
             if not chunks:
                 raise RuntimeError(
-                    "Nao foi possivel montar o corpus normativo. "
+                    "Não foi possível montar o corpus normativo. "
                     "Verifique a conectividade com www.w3.org ou use um corpus local."
                 )
             save_chunks(chunks, corpus_path)

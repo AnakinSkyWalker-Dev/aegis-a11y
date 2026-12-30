@@ -46,6 +46,8 @@ def main() -> int:
     """Sobe a API em processo e exercita os endpoints principais."""
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
+        # Nao poluir o .aegis/reports real do usuario: smoke fica isolado.
+        os.environ["AEGIS_DATA_DIR"] = str(root / "aegis-data")
         (root / "index.html").write_text(PAGE, encoding="utf-8")
 
         handler = partial(SimpleHTTPRequestHandler, directory=str(root))
@@ -54,7 +56,7 @@ def main() -> int:
         thread.start()
         port = server.server_address[1]
         url = f"http://127.0.0.1:{port}/index.html"
-        print(f"pagina de teste em {url}")
+        print(f"página de teste em {url}")
 
         from fastapi.testclient import TestClient
 
@@ -66,12 +68,12 @@ def main() -> int:
             health = client.get("/health")
             print("GET /health ->", health.status_code, health.json().get("status"))
             if health.status_code != 200:
-                failures.append("/health nao respondeu 200")
+                failures.append("/health não respondeu 200")
 
             info = client.get("/info")
             print("GET /info ->", info.status_code, info.json().get("model", {}).get("provider"))
             if info.status_code != 200:
-                failures.append("/info nao respondeu 200")
+                failures.append("/info não respondeu 200")
 
             audit = client.post("/audit", json={"url": url, "include_axe": True, "save": True})
             print("POST /audit ->", audit.status_code)
@@ -83,11 +85,11 @@ def main() -> int:
                 print(
                     "  achados:",
                     len(body["findings"]),
-                    "| abstencoes:",
+                    "| abstenções:",
                     len(body["abstentions"]),
                     "| cobertura:",
                     len(body["coverage"]["criteria_evaluated"]),
-                    "| criteria com cobertura zero:",
+                    "| critérios com cobertura zero:",
                     len(body["coverage"]["criteria_zero_coverage"]),
                 )
 
@@ -99,33 +101,33 @@ def main() -> int:
                     "bytes",
                 )
                 if html_report.status_code != 200 or "<html" not in html_report.text.lower():
-                    failures.append("relatorio HTML invalido")
+                    failures.append("relatório HTML inválido")
 
                 sarif = client.get(f"/audits/{report_id}.sarif")
                 print("GET /audits/{id}.sarif ->", sarif.status_code)
                 if sarif.status_code != 200:
-                    failures.append("relatorio SARIF indisponivel")
+                    failures.append("relatório SARIF indisponível")
                 else:
                     parsed = json.loads(sarif.text)
                     if parsed.get("version") != "2.1.0":
-                        failures.append(f"versao SARIF inesperada: {parsed.get('version')}")
+                        failures.append(f"versão SARIF inesperada: {parsed.get('version')}")
                     else:
                         print("  SARIF 2.1.0 ok, runs:", len(parsed.get("runs", [])))
 
                 listing = client.get("/audits")
                 print("GET /audits ->", listing.status_code, "itens:", listing.json().get("total"))
                 if listing.status_code != 200:
-                    failures.append("/audits nao respondeu 200")
+                    failures.append("/audits não respondeu 200")
 
                 search = client.get("/corpus/search", params={"q": "proposito do link", "top_k": 3})
                 print("GET /corpus/search ->", search.status_code)
                 if search.status_code != 200:
-                    failures.append("/corpus/search nao respondeu 200")
+                    failures.append("/corpus/search não respondeu 200")
 
                 metrics = client.get("/metrics")
                 print("GET /metrics ->", metrics.status_code, len(metrics.text), "bytes")
                 if metrics.status_code != 200:
-                    failures.append("/metrics nao respondeu 200")
+                    failures.append("/metrics não respondeu 200")
 
         server.shutdown()
 

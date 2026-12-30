@@ -66,9 +66,9 @@ dashboard = ["streamlit>=1.41"]
 all = ["aegis-a11y[dev,local,postgres,dashboard]"]
 
 [project.urls]
-Homepage = "https://github.com/OWNER/aegis-a11y"
-Documentation = "https://github.com/OWNER/aegis-a11y/tree/main/docs"
-Issues = "https://github.com/OWNER/aegis-a11y/issues"
+Homepage = "https://github.com/DarttVader/aegis-a11y"
+Documentation = "https://github.com/DarttVader/aegis-a11y/tree/main/docs"
+Issues = "https://github.com/DarttVader/aegis-a11y/issues"
 
 [project.scripts]
 aegis = "aegis.cli:app"

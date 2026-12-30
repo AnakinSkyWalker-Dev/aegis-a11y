@@ -52,7 +52,7 @@ def main() -> int:
                 collector.capture_html(case.page_html, url=case.url),
             )
         except Exception as exc:  # pragma: no cover - navegador ausente
-            print(f"ERRO: navegador indisponivel ({exc})")
+            print(f"ERRO: navegador indisponível ({exc})")
             return 2
 
         axe_violations = int(snapshot.axe.get("n_violations", 0))
@@ -61,14 +61,14 @@ def main() -> int:
         if not case.expected_sc_ids:
             if axe_violations:
                 failures.append(
-                    f"{case.id}: pagina de controle com {axe_violations} violacao(oes) do axe",
+                    f"{case.id}: página de controle com {axe_violations} violação(ões) do axe",
                 )
             if candidates:
                 kinds = ", ".join(sorted({c.kind for c in candidates}))
-                failures.append(f"{case.id}: pagina de controle com candidato(s): {kinds}")
+                failures.append(f"{case.id}: página de controle com candidato(s): {kinds}")
         elif not candidates and not axe_violations:
             failures.append(
-                f"{case.id}: caso com violacao esperada mas sem candidato nem violacao do axe",
+                f"{case.id}: caso com violação esperada mas sem candidato nem violação do axe",
             )
 
         detected = sorted({sc for candidate in candidates for sc in candidate.suspected_sc_ids})

@@ -19,7 +19,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Relatorio de acessibilidade - {{ report.url }}</title>
+<title>Relatório de acessibilidade - {{ report.url }}</title>
 <style>
   :root {
     --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --text: #e7e9ee;
@@ -66,7 +66,7 @@ TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>Relatorio de acessibilidade</h1>
+  <h1>Relatório de acessibilidade</h1>
   <div class="meta">
     <a href="{{ report.url }}">{{ report.title or report.url }}</a><br>
     {{ report.url }} &middot; {{ report.created_at.strftime('%d/%m/%Y %H:%M UTC') }}
@@ -77,7 +77,7 @@ TEMPLATE = """<!DOCTYPE html>
     <div class="card"><div class="n">{{ report.findings|length }}</div><div class="l">Achados</div></div>
     <div class="card"><div class="n">{{ report.stats.axe_violations }}</div><div class="l">axe-core</div></div>
     <div class="card"><div class="n">{{ report.stats.findings_reported }}</div><div class="l">Do agente</div></div>
-    <div class="card"><div class="n">{{ report.stats.abstentions }}</div><div class="l">Abstencoes</div></div>
+    <div class="card"><div class="n">{{ report.stats.abstentions }}</div><div class="l">Abstenções</div></div>
     <div class="card"><div class="n">{{ report.stats.refutations }}</div><div class="l">Refutados</div></div>
     <div class="card"><div class="n">${{ '%.4f'|format(report.stats.cost_usd) }}</div><div class="l">Custo</div></div>
     <div class="card"><div class="n">{{ report.stats.llm_calls }}</div><div class="l">Chamadas LLM</div></div>
@@ -86,9 +86,9 @@ TEMPLATE = """<!DOCTYPE html>
 
   <h2>Achados</h2>
   {% if not report.findings %}
-    <div class="empty">Nenhum achado confirmado nesta pagina. Isso <b>nao</b> significa conformidade:
-    a auditoria cobre o que a automacao e o agente conseguem observar, e a avaliacao
-    manual da WCAG-EM continua sendo necessaria para certifying conformance.</div>
+    <div class="empty">Nenhum achado confirmado nesta página. Isso <b>não</b> significa conformidade:
+    a auditoria cobre o que a automação e o agente conseguem observar, e a avaliação
+    manual da WCAG-EM continua sendo necessária para certificar conformidade.</div>
   {% else %}
     {% for finding in report.findings %}
     <div class="finding {{ finding.severity }}">
@@ -101,7 +101,7 @@ TEMPLATE = """<!DOCTYPE html>
       </div>
       <p>{{ finding.detail }}</p>
       {% if finding.impact %}<p class="kv"><b>Impacto:</b> {{ finding.impact }}</p>{% endif %}
-      <p class="kv"><b>Correcao:</b> {{ finding.remediation }}</p>
+      <p class="kv"><b>Correção:</b> {{ finding.remediation }}</p>
       {% if finding.code_fix %}
       <pre><code>{{ finding.code_fix }}</code></pre>
       {% endif %}
@@ -111,7 +111,7 @@ TEMPLATE = """<!DOCTYPE html>
 
       <div class="grid2">
         <div>
-          <p class="kv"><b>Evidencia</b></p>
+          <p class="kv"><b>Evidência</b></p>
           {% for evidence in finding.evidence %}
           <p class="kv">Seletor: <code>{{ evidence.selector }}</code></p>
           <pre><code>{{ evidence.html_excerpt }}</code></pre>
@@ -133,16 +133,16 @@ TEMPLATE = """<!DOCTYPE html>
   {% endif %}
 
   {% if report.abstentions %}
-  <h2>Abstencoes <span class="badge">{{ report.abstentions|length }}</span></h2>
-  <p class="meta">Casos em que o agente identificou um possivel problema mas <b>nao</b> publikou achado
-     por falta de evidencia suficiente. A lista existe para deixar a decisao auditavel.
-     Falhas tecnicas do provider aparecem separadas: nao sao decisao do agente.</p>
+  <h2>Abstenções <span class="badge">{{ report.abstentions|length }}</span></h2>
+  <p class="meta">Casos em que o agente identificou um possível problema mas <b>não</b> publicou achado
+     por falta de evidência suficiente. A lista existe para deixar a decisão auditável.
+     Falhas técnicas do provider aparecem separadas: não são decisão do agente.</p>
   <table>
-    <thead><tr><th>Tipo</th><th>Criterios</th><th>Motivo</th><th>Confianca</th></tr></thead>
+    <thead><tr><th>Tipo</th><th>Critérios</th><th>Motivo</th><th>Confiança</th></tr></thead>
     <tbody>
       {% for abstention in report.abstentions %}
       <tr>
-        <td>{{ 'falha tecnica' if abstention.kind == 'technical' else 'abstencao' }}</td>
+        <td>{{ 'falha técnica' if abstention.kind == 'technical' else 'abstenção' }}</td>
         <td>{{ abstention.sc_candidates|join(', ') }}</td>
         <td>{{ abstention.reason }}</td>
         <td>{{ '%.2f'|format(abstention.confidence) }}</td>
@@ -155,7 +155,7 @@ TEMPLATE = """<!DOCTYPE html>
   {% if report.coverage.criteria_evaluated %}
   <h2>Cobertura</h2>
   <table>
-    <thead><tr><th>Criterio</th><th>Achados</th></tr></thead>
+    <thead><tr><th>Critério</th><th>Achados</th></tr></thead>
     <tbody>
       {% for sc_id, count in report.coverage.criteria_detected.items() %}
       <tr><td>{{ sc_id }}</td><td>{{ count }}</td></tr>
@@ -165,8 +165,8 @@ TEMPLATE = """<!DOCTYPE html>
   {% endif %}
 
   <footer>
-    Gerado pelo <b>Aegis A11Y</b> &middot; auditoria assistida por IA com verificacao em evidencia.
-    Relatorio exige revisao humana antes de ser usado como base de decisao.
+    Gerado pelo <b>Aegis A11Y</b> &middot; auditoria assistida por IA com verificação em evidência.
+    Relatório exige revisão humana antes de ser usado como base de decisão.
   </footer>
 </div>
 </body>

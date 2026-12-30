@@ -141,7 +141,7 @@ class AuditAgent:
         candidates = generate_candidates(state.snapshot)
         state.candidates = candidates
         state.stats.candidates_triaged = len(candidates)
-        state.note(f"triage: {len(candidates)} candidatos deterministicos")
+        state.note(f"triage: {len(candidates)} candidatos determinísticos")
 
         if not candidates:
             return state
@@ -165,7 +165,7 @@ class AuditAgent:
                     selected.append(candidate)
 
         state.selected = selected[: self.settings.max_candidates]
-        state.note(f"triage: {len(state.selected)} selecionados para investigacao")
+        state.note(f"triage: {len(state.selected)} selecionados para investigação")
         return state
 
     def _triage_batch(self, batch: list[Candidate], state: AuditState) -> list[TriageDecision]:
@@ -231,7 +231,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason=f"Falha tecnica na investigacao: {exc}",
+                        reason=f"Falha técnica na investigação: {exc}",
                         confidence=0.0,
                         kind="technical",
                     )
@@ -248,7 +248,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason="Resposta do modelo nao seguem o schema esperado.",
+                        reason="Resposta do modelo não segue o schema esperado.",
                         confidence=0.0,
                         kind="technical",
                     )
@@ -284,10 +284,10 @@ class AuditAgent:
             model = self.settings.model_for("verify")
 
             summary = (
-                f"criterio={verdict.sc_id} ({verdict.sc_title})\n"
+                f"critério={verdict.sc_id} ({verdict.sc_title})\n"
                 f"resumo={verdict.summary}\n"
                 f"detalhe={verdict.detail}\n"
-                f"evidencia={verdict.evidence_excerpt}"
+                f"evidência={verdict.evidence_excerpt}"
             )
 
             def build_prompt(
@@ -337,7 +337,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason="Investigacao concluiu que o criterio nao e violado.",
+                        reason="Investigação concluiu que o critério não é violado.",
                         confidence=verdict.confidence,
                         evidence_summary=truncate(verdict.evidence_excerpt, 240),
                     )
@@ -350,7 +350,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason="Verificacao nao pode ser concluida - abstido por seguranca.",
+                        reason="Verificação não pode ser concluída - abstido por segurança.",
                         confidence=verdict.confidence,
                         kind="technical",
                     )
@@ -364,7 +364,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason=f"Verificacao refutou o achado: {verification.reasoning}",
+                        reason=f"Verificação refutou o achado: {verification.reasoning}",
                         confidence=verification.confidence,
                     )
                 )
@@ -375,7 +375,7 @@ class AuditAgent:
                 state.abstentions.append(
                     build_abstention(
                         candidate,
-                        reason=f"Verificacao inconclusiva: {verification.reasoning}",
+                        reason=f"Verificação inconclusiva: {verification.reasoning}",
                         confidence=verification.confidence,
                     )
                 )
@@ -405,7 +405,7 @@ class AuditAgent:
                     build_abstention(
                         candidate,
                         reason=(
-                            f"Confianca {confidence:.2f} abaixo do limiar "
+                            f"Confiança {confidence:.2f} abaixo do limiar "
                             f"{self.settings.confidence_min:.2f} - abstido."
                         ),
                         confidence=confidence,
@@ -426,7 +426,7 @@ class AuditAgent:
             state.findings.append(finding)
             state.stats.findings_reported += 1
 
-        state.note(f"decide: {len(state.findings)} achados, {len(state.abstentions)} abstencoes")
+        state.note(f"decide: {len(state.findings)} achados, {len(state.abstentions)} abstenções")
         return state
 
     # ------------------------------------------------------------- AUXILIAR

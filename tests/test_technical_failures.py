@@ -71,7 +71,7 @@ def test_falha_tecnica_vira_erro_de_execucao() -> None:
     )
     assert outcome.technical_failures == 1
     assert outcome.abstentions == 0
-    assert "falha tecnica" in outcome.error
+    assert "falha técnica" in outcome.error
 
 
 def test_caso_com_falha_tecnica_sai_das_metricas_de_qualidade() -> None:

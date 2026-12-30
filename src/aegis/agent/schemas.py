@@ -25,11 +25,11 @@ class TriageDecision(TruncatingModel):
     """Decisao da triagem: vale investigar este candidato a fundo?"""
 
     candidate_id: str = Field(max_length=80)
-    investigate: bool = Field(description="True se o candidato merece investigacao profunda")
+    investigate: bool = Field(description="True se o candidato merece investigação profunda")
     suspected_sc_ids: list[str] = Field(
         default_factory=list,
         max_length=6,
-        description="Criterios WCAG que o candidato pode violar",
+        description="Critérios WCAG que o candidato pode violar",
     )
     reason: str = Field(
         default="", max_length=160, description="Justificativa curta para a triagem"
@@ -44,28 +44,28 @@ class TriageBatch(TruncatingModel):
 
 
 class InvestigationVerdict(TruncatingModel):
-    """Resultado da investigacao de um candidato."""
+    """Resultado da investigação de um candidato."""
 
     candidate_id: str = Field(max_length=80)
-    violated: bool = Field(description="O criterio e de fato violado?")
-    sc_id: str = Field(max_length=16, description="Criterio de sucesso violado, ex.: '2.4.4'")
-    sc_title: str = Field(default="", max_length=120, description="Titulo do criterio")
+    violated: bool = Field(description="O critério é de fato violado?")
+    sc_id: str = Field(max_length=16, description="Critério de sucesso violado, ex.: '2.4.4'")
+    sc_title: str = Field(default="", max_length=120, description="Título do critério")
     level: ConformanceLevel = Field(default=ConformanceLevel.A)
     severity: Severity = Field(default=Severity.MODERATE)
     summary: str = Field(
-        max_length=140, description="Titulo curto do problema, em portugues do Brasil"
+        max_length=140, description="Título curto do problema, em português do Brasil"
     )
-    detail: str = Field(max_length=420, description="Explicacao tecnica do porque viola, em pt-BR")
+    detail: str = Field(max_length=420, description="Explicação técnica de por que viola, em pt-BR")
     impact: str = Field(
-        default="", max_length=320, description="Impacto concreto para a pessoa com deficiencia"
+        default="", max_length=320, description="Impacto concreto para a pessoa com deficiência"
     )
-    remediation: str = Field(max_length=420, description="Como corrigir, em linguagem pratica")
+    remediation: str = Field(max_length=420, description="Como corrigir, em linguagem prática")
     code_fix: str | None = Field(
         default=None, max_length=700, description="Patch HTML/CSS sugerido"
     )
-    confidence: float = Field(ge=0.0, le=1.0, description="Confianca na violacao")
+    confidence: float = Field(ge=0.0, le=1.0, description="Confiança na violação")
     evidence_excerpt: str = Field(
-        default="", max_length=420, description="Trecho do HTML que comprova a violacao"
+        default="", max_length=420, description="Trecho do HTML que comprova a violação"
     )
     normative_chunk_ids: list[str] = Field(
         default_factory=list,
@@ -84,7 +84,7 @@ class InvestigationVerdict(TruncatingModel):
 
 
 class VerificationVerdict(TruncatingModel):
-    """Resultado da verificacao cetica de um achado."""
+    """Resultado da verificação cética de um achado."""
 
     candidate_id: str = Field(max_length=80)
     # O veredito e um enum, e nao texto livre: assim o **schema enviado ao
@@ -96,14 +96,14 @@ class VerificationVerdict(TruncatingModel):
     # "por que o achado se sustenta ou nao" - o gpt-oss a estourou e o
     # provider recusou a geracao (HTTP 400). Acima do limite o texto e
     # truncado, nao reprovado (ver ``TruncatingModel``).
-    reasoning: str = Field(max_length=600, description="Por que o achado se sustenta ou nao")
+    reasoning: str = Field(max_length=600, description="Por que o achado se sustenta ou não")
     problems: list[str] = Field(
         default_factory=list,
         max_length=6,
-        description="Problemas encontrados na deteccao original (ex.: evidencia fraca)",
+        description="Problemas encontrados na detecção original (ex.: evidência fraca)",
     )
     corrected_sc_id: str | None = Field(
-        default=None, max_length=16, description="Criterio correto, se o original estava errado"
+        default=None, max_length=16, description="Critério correto, se o original estava errado"
     )
 
     @field_validator("verdict", mode="before")
@@ -116,8 +116,8 @@ class VerificationVerdict(TruncatingModel):
 
 
 class LegalFraming(BaseModel):
-    """Enquadramento legal brasileiro aplicavel ao achado."""
+    """Enquadramento legal brasileiro aplicável ao achado."""
 
-    applicable: bool = Field(description="Ha enquadramento legal relevante?")
-    sources: list[str] = Field(default_factory=list, description="Referencias legais citadas")
-    note: str = Field(default="", description="Explicacao curta do enquadramento")
+    applicable: bool = Field(description="Há enquadramento legal relevante?")
+    sources: list[str] = Field(default_factory=list, description="Referências legais citadas")
+    note: str = Field(default="", description="Explicação curta do enquadramento")

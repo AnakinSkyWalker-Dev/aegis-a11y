@@ -15,6 +15,7 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -33,38 +34,43 @@ async def main() -> int:
     env["AEGIS_EMBEDDING_DIM"] = "512"
     env["AEGIS_RERANKER_PROVIDER"] = "none"
 
-    params = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "aegis.cli", "mcp"],
-        env=env,
-    )
-
     failures: list[str] = []
 
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    with TemporaryDirectory() as tmp:
+        # Smoke hermetico: nao toca no indice nem nos dados reais do usuario.
+        env["AEGIS_DATA_DIR"] = tmp
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "aegis.cli", "mcp"],
+            env=env,
+        )
 
-            tools = await session.list_tools()
-            names = [tool.name for tool in tools.tools]
-            print("tools:", ", ".join(names))
-            expected = {
-                "buscar_norma",
-                "listar_criterios",
-                "auditar_url",
-                "auditar_html",
-                "verificar_criterio",
-                "resumir_relatorio",
-            }
-            missing = expected - set(names)
-            if missing:
-                failures.append(f"tools ausentes: {sorted(missing)}")
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
 
-            listed = await session.call_tool("listar_criterios", {})
-            print("listar_criterios ->", str(listed)[:220])
+                tools = await session.list_tools()
+                names = [tool.name for tool in tools.tools]
+                print("tools:", ", ".join(names))
+                expected = {
+                    "buscar_norma",
+                    "listar_criterios",
+                    "auditar_url",
+                    "auditar_html",
+                    "verificar_criterio",
+                    "resumir_relatorio",
+                }
+                missing = expected - set(names)
+                if missing:
+                    failures.append(f"tools ausentes: {sorted(missing)}")
 
-            searched = await session.call_tool("buscar_norma", {"consulta": "proposito do link"})
-            print("buscar_norma ->", str(searched)[:220])
+                listed = await session.call_tool("listar_criterios", {})
+                print("listar_criterios ->", str(listed)[:220])
+
+                searched = await session.call_tool(
+                    "buscar_norma", {"consulta": "proposito do link"}
+                )
+                print("buscar_norma ->", str(searched)[:220])
 
     if failures:
         for failure in failures:

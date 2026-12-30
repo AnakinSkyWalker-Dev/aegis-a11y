@@ -67,7 +67,7 @@ def main() -> int:
 
     print(f"corpus: {args.path}")
     print(f"chunks: {len(chunks)}")
-    print(f"criterios unicos: {len(sc_ids)}")
+    print(f"critérios únicos: {len(sc_ids)}")
     print(f"por tipo: {dict(by_kind)}")
     print(f"por fonte: {dict(by_source)}")
 
@@ -86,7 +86,7 @@ def main() -> int:
             print(f"[FALHA] {failure}")
         return 1
 
-    print("[OK   ] corpus integro")
+    print("[OK   ] corpus íntegro")
     return 0
 
 

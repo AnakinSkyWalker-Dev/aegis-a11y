@@ -42,9 +42,9 @@ Servidor MCP do Aegis A11Y: auditoria de acessibilidade web (WCAG 2.2 AA) com IA
 
 Use `buscar_norma` para consultar o texto oficial da WCAG 2.2 antes de afirmar
 qualquer coisa sobre conformidade. Use `auditar_url` ou `auditar_html` para
-rodar a auditoria completa, que retorna achados com evidencia verificavel
-(seletor CSS, HTML, trecho da norma) e registra abstencoes quando a evidencia
-nao e suficiente.
+rodar a auditoria completa, que retorna achados com evidência verificável
+(seletor CSS, HTML, trecho da norma) e registra abstenções quando a evidência
+não é suficiente.
 """.strip()
 
 mcp_server = MCPServer(
@@ -115,12 +115,12 @@ def _compact(report: AuditReport) -> dict[str, Any]:
     name="buscar_norma",
     description=(
         "Busca no corpus normativo oficial da WCAG 2.2 (texto normativo, Intent, "
-        "metodologia WCAG-EM, padroes ARIA APG e legislacao brasileira). "
-        "Use antes de qualquer afirmacao sobre conformidade."
+        "metodologia WCAG-EM, padrões ARIA APG e legislação brasileira). "
+        "Use antes de qualquer afirmação sobre conformidade."
     ),
 )
 def buscar_norma(
-    consulta: Annotated[str, Field(description="O que voce quer saber sobre a norma")],
+    consulta: Annotated[str, Field(description="O que você quer saber sobre a norma")],
     top_k: Annotated[int, Field(description="Quantos trechos retornar", ge=1, le=10)] = 4,
 ) -> dict[str, Any]:
     """Busca trechos normativos com citacao e link."""
@@ -146,7 +146,7 @@ def buscar_norma(
 
 @mcp_server.tool(
     name="listar_criterios",
-    description="Lista os criterios de sucesso da WCAG 2.2 com numero, titulo e nivel.",
+    description="Lista os critérios de sucesso da WCAG 2.2 com número, título e nível.",
 )
 def listar_criterios(
     nivel: Annotated[str, Field(description="A, AA ou AAA (opcional)")] = "",
@@ -171,8 +171,8 @@ def listar_criterios(
 @mcp_server.tool(
     name="auditar_url",
     description=(
-        "Audita uma pagina web e devolve os achados de acessibilidade com evidencia "
-        "verificavel (seletor CSS, HTML, trecho normativo) e as abstencoes."
+        "Audita uma página web e devolve os achados de acessibilidade com evidência "
+        "verificável (seletor CSS, HTML, trecho normativo) e as abstenções."
     ),
 )
 def auditar_url(url: Annotated[str, Field(description="URL a auditar")]) -> dict[str, Any]:
@@ -195,7 +195,7 @@ def auditar_html(
     """Audita um HTML local."""
     path = Path(caminho)
     if not path.exists():
-        return {"erro": f"Arquivo nao encontrado: {caminho}"}
+        return {"erro": f"Arquivo não encontrado: {caminho}"}
     html = path.read_text(encoding="utf-8", errors="replace")
     pipeline = _get_pipeline()
     try:
@@ -209,18 +209,18 @@ def auditar_html(
 @mcp_server.tool(
     name="verificar_criterio",
     description=(
-        "Verifica um criterio de sucesso especifico (ex.: '2.4.4') contra uma URL, "
-        "devolvendo o veredito, a evidencia e o trecho normativo aplicavel."
+        "Verifica um critério de sucesso específico (ex.: '2.4.4') contra uma URL, "
+        "devolvendo o veredito, a evidência e o trecho normativo aplicável."
     ),
 )
 def verificar_criterio(
     url: Annotated[str, Field(description="URL a verificar")],
-    sc_id: Annotated[str, Field(description="Criterio de sucesso, ex.: '2.4.4'")],
+    sc_id: Annotated[str, Field(description="Critério de sucesso, ex.: '2.4.4'")],
 ) -> dict[str, Any]:
-    """Verifica um criterio especifico em uma pagina."""
+    """Verifica um critério específico em uma página."""
     pipeline = _get_pipeline()
     hits = pipeline.retriever.search(
-        f"WCAG {sc_id} requisito verificacao evidencia",
+        f"WCAG {sc_id} requisito verificação evidência",
         top_k=4,
         sc_filter=[sc_id],
     )
@@ -247,28 +247,28 @@ def verificar_criterio(
             if sc_id in abstention.sc_candidates
         ],
         "conclusao": (
-            "violacao detectada"
+            "violação detectada"
             if related
-            else "nenhuma violacao reportada (pode haver_abstencao - confira)"
+            else "nenhuma violação reportada (pode haver abstenção - confira)"
         ),
     }
 
 
 @mcp_server.tool(
     name="resumir_relatorio",
-    description="Resume um relatorio de auditoria ja salvo (JSON ou HTML).",
+    description="Resume um relatório de auditoria já salvo (JSON ou HTML).",
 )
 def resumir_relatorio(
-    caminho: Annotated[str, Field(description="Caminho do relatorio .json")],
+    caminho: Annotated[str, Field(description="Caminho do relatório .json")],
 ) -> dict[str, Any]:
-    """Resume um relatorio salvo."""
+    """Resume um relatório salvo."""
     path = Path(caminho)
     if not path.exists():
-        return {"erro": f"Arquivo nao encontrado: {caminho}"}
+        return {"erro": f"Arquivo não encontrado: {caminho}"}
     try:
         report = AuditReport.model_validate_json(path.read_text(encoding="utf-8"))
     except ValueError as exc:
-        return {"erro": f"JSON invalido: {exc}"}
+        return {"erro": f"JSON inválido: {exc}"}
     return _compact(report)
 
 

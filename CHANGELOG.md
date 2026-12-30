@@ -29,6 +29,11 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
   14.133/2021, Lei 8.213/1991, LGPD) e no caso golden `clean_article`;
   arquivos JSONL passam a ser gravados com LF (`newline="\n"`).
 - **Dependências:** `uv.lock` ressincronizado (inclui `lxml`).
+- **Textos visíveis em pt-BR:** logs do agente, saída da CLI, relatório HTML,
+  SARIF, API, MCP e descrições dos modelos passaram a usar acentuação correta
+  (ex.: "abstenções", "índice", "critério", "investigação").
+- **Smoke tests herméticos:** `smoke_api.py` e `smoke_mcp.py` passaram a usar
+  diretório de dados temporário, sem poluir `.aegis/reports` nem o índice real.
 
 ## [0.1.0] — 2026-12-30
 

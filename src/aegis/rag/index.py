@@ -455,7 +455,7 @@ class HybridRetriever:
                 meta = {}
             if meta.get("version") != INDEX_VERSION:
                 stale_reason = (
-                    f"indice gravado com a estrategia v{meta.get('version')} "
+                    f"índice gravado com a estratégia v{meta.get('version')} "
                     f"(atual v{INDEX_VERSION})"
                 )
             elif meta.get("embedder") != embedder.identity:
@@ -468,16 +468,16 @@ class HybridRetriever:
             elif meta.get("chunks_hash") != expected_hash:
                 # O corpus mudou (ex.: `aegis corpus build --rebuild`) desde
                 # que o indice foi gravado: chunks e embeddings estao velhos.
-                stale_reason = "corpus mudou desde que o indice foi gravado"
+                stale_reason = "corpus mudou desde que o índice foi gravado"
         else:
             stale_reason = "meta.json ausente"
 
         if matrix_path.exists() and not stale_reason:
             candidate = np.load(matrix_path)
             if candidate.shape[0] != len(chunks):
-                stale_reason = "numero de linhas diverge do corpus"
+                stale_reason = "número de linhas diverge do corpus"
             elif candidate.shape[1] != embedder.dim:
-                stale_reason = "dimensao diferente do embedder atual (provedor mudou?)"
+                stale_reason = "dimensão diferente do embedder atual (provedor mudou?)"
             else:
                 matrix = candidate
         elif stale_reason:
