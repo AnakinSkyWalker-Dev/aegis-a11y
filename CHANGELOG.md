@@ -34,6 +34,8 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
   (ex.: "abstenções", "índice", "critério", "investigação").
 - **Smoke tests herméticos:** `smoke_api.py` e `smoke_mcp.py` passaram a usar
   diretório de dados temporário, sem poluir `.aegis/reports` nem o índice real.
+- **Repositório:** URLs do projeto apontam para
+  `github.com/AnakinSkyWalker-Dev/aegis-a11y`.
 
 ## [0.1.0] — 2026-12-30
 

@@ -35,7 +35,7 @@ from aegis.utils import collapse_whitespace, sha256_hex, slugify, truncate
 
 log = get_logger(__name__)
 
-USER_AGENT = "aegis-a11y/0.1 (+https://github.com/DarttVader/aegis-a11y)"
+USER_AGENT = "aegis-a11y/0.1 (+https://github.com/AnakinSkyWalker-Dev/aegis-a11y)"
 
 WCAG22_SPEC_URL = "https://www.w3.org/TR/WCAG22/"
 WCAG22_UNDERSTANDING_URL = "https://www.w3.org/WAI/WCAG22/Understanding/{slug}.html"

@@ -103,7 +103,7 @@ def to_sarif(report: AuditReport, *, tool_name: str = "aegis-a11y") -> dict[str,
                 "tool": {
                     "driver": {
                         "name": tool_name,
-                        "informationUri": "https://github.com/DarttVader/aegis-a11y",
+                        "informationUri": "https://github.com/AnakinSkyWalker-Dev/aegis-a11y",
                         "version": "0.1.0",
                         "rules": list(rules.values()),
                     }

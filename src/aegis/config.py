@@ -166,7 +166,9 @@ class Settings(BaseSettings):
     max_evidence_chars: int = Field(default=4000, ge=200)
 
     # --- Coleta --------------------------------------------------------------
-    user_agent: str = Field(default="aegis-a11y/0.1 (+https://github.com/DarttVader/aegis-a11y)")
+    user_agent: str = Field(
+        default="aegis-a11y/0.1 (+https://github.com/AnakinSkyWalker-Dev/aegis-a11y)"
+    )
     crawl_max_pages: int = Field(default=1, ge=1, le=500)
     crawl_viewport: str = Field(default="1280x900")
     crawl_timeout_ms: int = Field(default=30_000, ge=1000)
