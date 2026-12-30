@@ -1,0 +1,222 @@
+{
+  "suite": "golden",
+  "ran_at": "2026-12-29T18:35:12.672673Z",
+  "model_system": "openai/gpt-oss-120b",
+  "model_judge": "qwen/qwen3.8-27b",
+  "n_cases": 12,
+  "n_cases_evaluated": 12,
+  "metrics": [
+    {
+      "name": "precision_por_criterio",
+      "value": 1.0,
+      "threshold": 0.8,
+      "passed": true,
+      "detail": {
+        "tp": 5.0,
+        "fp": 0.0,
+        "fn": 8.0
+      }
+    },
+    {
+      "name": "recall_por_criterio",
+      "value": 0.384615,
+      "threshold": 0.6,
+      "passed": false,
+      "detail": {}
+    },
+    {
+      "name": "f1_por_criterio",
+      "value": 0.555556,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "recall_por_caso",
+      "value": 0.5,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "n": 10.0
+      }
+    },
+    {
+      "name": "taxa_de_falso_positivo",
+      "value": 0.0,
+      "threshold": 0.15,
+      "passed": true,
+      "detail": {
+        "n": 2.0
+      }
+    },
+    {
+      "name": "taxa_de_abstencao",
+      "value": 0.5,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "abstencoes": 5.0,
+        "decisoes": 10.0
+      }
+    },
+    {
+      "name": "falhas_tecnicas",
+      "value": 0.0,
+      "threshold": 0.0,
+      "passed": true,
+      "detail": {
+        "casos": 0.0
+      }
+    },
+    {
+      "name": "taxa_de_alucinacao",
+      "value": 0.0,
+      "threshold": 0.05,
+      "passed": true,
+      "detail": {
+        "alucinacoes": 0.0,
+        "achados": 5.0
+      }
+    },
+    {
+      "name": "ece",
+      "value": 0.056,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "bins": 10
+      }
+    },
+    {
+      "name": "custo_por_pagina_usd",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "latencia_media_ms",
+      "value": 34381.583333,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "chamadas_llm_por_pagina",
+      "value": 2.416667,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    }
+  ],
+  "per_criterion": {
+    "1.1.1": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1.0
+    },
+    "2.4.4": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1.0
+    },
+    "3.3.2": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2.0
+    },
+    "4.1.2": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2.0
+    },
+    "1.3.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2.0
+    },
+    "2.4.6": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2.0
+    },
+    "3.1.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    },
+    "2.4.3": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    },
+    "4.1.3": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    }
+  },
+  "errors": [],
+  "duration_ms": 413656,
+  "mode": "live",
+  "judge_summary": {
+    "n_findings": 5,
+    "means": {
+      "precisao": 5.0,
+      "acao": 5.0,
+      "fundamentacao": 5.0,
+      "clareza": 5.0
+    },
+    "by_finding": [
+      {
+        "finding_id": "cand_56f8c28b5032",
+        "precisao": 5,
+        "acao": 5,
+        "fundamentacao": 5,
+        "clareza": 5,
+        "comentario": "O achado está tecnicamente correto. A ausência do atributo alt em uma imagem hero (que geralmente carrega conteúdo informativo ou contextual) viola o SC 1.1.1. A correção sugerida é concreta, oferecendo exemplos tanto para imagens informati"
+      },
+      {
+        "finding_id": "cand_a0b723d1b8d8",
+        "precisao": 5,
+        "acao": 5,
+        "fundamentacao": 5,
+        "clareza": 5,
+        "comentario": "Achado correto e bem fundamentado. O texto 'Clique aqui' é um exemplo clássico de violação do SC 2.4.4 (Link Purpose In Context). A explicação sobre o impacto para usuários de leitores de tela é precisa. A correção sugerida é direta e aplic"
+      },
+      {
+        "finding_id": "cand_60fd0b099610",
+        "precisao": 5,
+        "acao": 5,
+        "fundamentacao": 5,
+        "clareza": 5,
+        "comentario": "Achado tecnicamente sólido. A ausência de rótulo programático (label, aria-label) para um campo de formulário viola o SC 3.3.2. A menção correta de que placeholder não substitui rótulo é um ponto importante e tecnicamente ac"
+      },
+      {
+        "finding_id": "cand_350ff64479ce",
+        "precisao": 5,
+        "acao": 5,
+        "fundamentacao": 5,
+        "clareza": 5,
+        "comentario": "O achado está tecnicamente correto. A ausência de rótulo programático (label, aria-label) em um campo de formulário é uma violação clara do SC 3.3.2 (e também 1.3.1/4.1.2). A correção sugerida é concreta, aplicável e segue as melhores praxe"
+      },
+      {
+        "finding_id": "cand_02401bd81844",
+        "precisao": 5,
+        "acao": 5,
+        "fundamentacao": 5,
+        "clareza": 5,
+        "comentario": "O achado está correto. Um botão de envio sem texto visível ou atributos ARIA de nomeação viola o SC 4.1.2 (Name, Role, Value). A correção sugerida (adicionar texto 'Enviar') é a solução padrão e mais acessível. A fundamentação cita a norma "
+      }
+    ]
+  }
+}

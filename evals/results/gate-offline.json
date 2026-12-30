@@ -1,0 +1,172 @@
+{
+  "suite": "golden",
+  "ran_at": "2026-12-30T20:17:02.240823Z",
+  "model_system": "qwen3:8b",
+  "model_judge": "",
+  "n_cases": 21,
+  "n_cases_evaluated": 21,
+  "metrics": [
+    {
+      "name": "precision_por_criterio",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "tp": 0.0,
+        "fp": 0.0,
+        "fn": 31.0
+      }
+    },
+    {
+      "name": "recall_por_criterio",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "f1_por_criterio",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "recall_por_caso",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "n": 19.0
+      }
+    },
+    {
+      "name": "taxa_de_falso_positivo",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "n": 2.0
+      }
+    },
+    {
+      "name": "taxa_de_abstencao",
+      "value": 1.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "abstencoes": 24.0,
+        "decisoes": 24.0
+      }
+    },
+    {
+      "name": "falhas_tecnicas",
+      "value": 0.0,
+      "threshold": 0.0,
+      "passed": true,
+      "detail": {
+        "casos": 0.0
+      }
+    },
+    {
+      "name": "taxa_de_alucinacao",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "alucinacoes": 0.0,
+        "achados": 0.0
+      }
+    },
+    {
+      "name": "ece",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "bins": 10
+      }
+    },
+    {
+      "name": "custo_por_pagina_usd",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "latencia_media_ms",
+      "value": 5063.857143,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "chamadas_llm_por_pagina",
+      "value": 2.047619,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    }
+  ],
+  "per_criterion": {
+    "1.1.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 5.0
+    },
+    "2.4.4": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4.0
+    },
+    "4.1.2": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 7.0
+    },
+    "1.3.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4.0
+    },
+    "3.3.2": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4.0
+    },
+    "2.4.6": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 3.0
+    },
+    "3.1.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    },
+    "2.4.3": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2.0
+    },
+    "4.1.3": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    }
+  },
+  "errors": [],
+  "duration_ms": 108172,
+  "mode": "offline",
+  "judge_summary": {}
+}

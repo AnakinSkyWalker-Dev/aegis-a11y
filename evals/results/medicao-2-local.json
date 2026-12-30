@@ -1,0 +1,130 @@
+{
+  "suite": "golden",
+  "ran_at": "2026-12-30T20:59:33.040143Z",
+  "model_system": "qwen3:8b",
+  "model_judge": "",
+  "n_cases": 3,
+  "n_cases_evaluated": 3,
+  "metrics": [
+    {
+      "name": "precision_por_criterio",
+      "value": 0.0,
+      "threshold": 0.8,
+      "passed": false,
+      "detail": {
+        "tp": 0.0,
+        "fp": 0.0,
+        "fn": 2.0
+      }
+    },
+    {
+      "name": "recall_por_criterio",
+      "value": 0.0,
+      "threshold": 0.6,
+      "passed": false,
+      "detail": {}
+    },
+    {
+      "name": "f1_por_criterio",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "recall_por_caso",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "n": 2.0
+      }
+    },
+    {
+      "name": "taxa_de_falso_positivo",
+      "value": 0.0,
+      "threshold": 0.15,
+      "passed": true,
+      "detail": {
+        "n": 1.0
+      }
+    },
+    {
+      "name": "taxa_de_abstencao",
+      "value": 1.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "abstencoes": 2.0,
+        "decisoes": 2.0
+      }
+    },
+    {
+      "name": "falhas_tecnicas",
+      "value": 0.0,
+      "threshold": 0.0,
+      "passed": true,
+      "detail": {
+        "casos": 0.0
+      }
+    },
+    {
+      "name": "taxa_de_alucinacao",
+      "value": 0.0,
+      "threshold": 0.05,
+      "passed": true,
+      "detail": {
+        "alucinacoes": 0.0,
+        "achados": 0.0
+      }
+    },
+    {
+      "name": "ece",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {
+        "bins": 10
+      }
+    },
+    {
+      "name": "custo_por_pagina_usd",
+      "value": 0.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "latencia_media_ms",
+      "value": 717136.666667,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    },
+    {
+      "name": "chamadas_llm_por_pagina",
+      "value": 2.0,
+      "threshold": null,
+      "passed": null,
+      "detail": {}
+    }
+  ],
+  "per_criterion": {
+    "1.1.1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    },
+    "2.4.4": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1.0
+    }
+  },
+  "errors": [],
+  "duration_ms": 2153113,
+  "mode": "live",
+  "judge_summary": {}
+}
