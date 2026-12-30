@@ -442,8 +442,7 @@ class HybridRetriever:
                 # consulta vivem em espacos vetoriais distintos. Reaproveitar
                 # seria comparar coisas sem sentido.
                 stale_reason = (
-                    f"embedder gravado {meta.get('embedder')} "
-                    f"(atual {embedder.identity})"
+                    f"embedder gravado {meta.get('embedder')} (atual {embedder.identity})"
                 )
         else:
             stale_reason = "meta.json ausente"

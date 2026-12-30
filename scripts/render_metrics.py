@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -197,6 +198,10 @@ def inject(target: Path, block: str, between: str) -> None:
 
 def main() -> int:
     """Ponto de entrada de linha de comando."""
+    # O console do Windows costuma abrir em cp1252, que nao comporta os
+    # caracteres usados nas tabelas (>=, <=, acentos): forca UTF-8 na saida.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Renderiza metricas de avaliacao em markdown.")
     parser.add_argument("report", type=Path, help="Artefato JSON gerado pelo harness.")
     parser.add_argument(
