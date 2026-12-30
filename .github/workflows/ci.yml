@@ -79,6 +79,9 @@ jobs:
       - name: Instalar dependencias
         run: uv pip install --system -e ".[dev]"
 
+      - name: Instalar o Chromium do Playwright
+        run: playwright install --with-deps chromium
+
       - name: Gate offline da suite golden
         # Corpus versionado no repo + backend deterministico: roda sem rede.
         run: |

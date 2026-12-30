@@ -24,6 +24,9 @@ jobs:
       - name: Instalar dependencias
         run: uv pip install --system -e ".[dev]"
 
+      - name: Instalar o Chromium do Playwright
+        run: playwright install --with-deps chromium
+
       - name: Checagens antes de publicar
         # Nao se publica com lint quebrado, tipagem quebrada ou teste
         # vermelho: um auditor de acessibilidade que nao passa nos proprios
