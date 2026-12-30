@@ -394,6 +394,7 @@ class HybridRetriever:
                 {
                     "n_chunks": len(self.chunks),
                     "dim": int(self._embeddings.shape[1]) if self._embeddings.size else 0,
+                    "embedder": self.embedder.identity,
                     "top_k": self.top_k,
                     "version": INDEX_VERSION,
                 },
@@ -435,6 +436,14 @@ class HybridRetriever:
                 stale_reason = (
                     f"indice gravado com a estrategia v{meta.get('version')} "
                     f"(atual v{INDEX_VERSION})"
+                )
+            elif meta.get("embedder") != embedder.identity:
+                # Mesma dimensao, embedder diferente: os vetores gravados e a
+                # consulta vivem em espacos vetoriais distintos. Reaproveitar
+                # seria comparar coisas sem sentido.
+                stale_reason = (
+                    f"embedder gravado {meta.get('embedder')} "
+                    f"(atual {embedder.identity})"
                 )
         else:
             stale_reason = "meta.json ausente"

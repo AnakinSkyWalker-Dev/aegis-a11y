@@ -116,3 +116,33 @@ def test_indice_de_versao_descarte_desatualizado(tmp_path, chunk_factory) -> Non
     # O indice foi recalculado e persistido com a versao atual.
     new_meta = json.loads(meta_path.read_text(encoding="utf-8"))
     assert new_meta["version"] == INDEX_VERSION
+
+
+def test_indice_descarta_vetores_de_outro_embedder(tmp_path, chunk_factory) -> None:
+    """Embedder diferente com a mesma dimensao invalida o indice gravado.
+
+    Dois embedders com a mesma dimensao produzem vetores em espacos
+    diferentes: reaproveitar o corpus gravado com a consulta de outro
+    provider nao e ruido, e mentira. O indice precisa ser refeito.
+    """
+    import json
+
+    chunks = [chunk_factory("c1", "2.4.4")]
+    retriever = HybridRetriever(chunks, embedder=HashEmbedder(dim=64), reranker=None)
+    retriever.save(tmp_path)
+
+    original = retriever._embeddings.copy()
+
+    class _OutroEmbedder:
+        dim = 64
+        identity = "outro:modelo-x:64"
+
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            return [[0.0] * 64 for _ in texts]
+
+    restored = HybridRetriever.load(tmp_path, embedder=_OutroEmbedder(), reranker=None)
+
+    # Os vetores gravados foram descartados e recalculados com o embedder atual.
+    assert not np.allclose(restored._embeddings, original)
+    meta = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
+    assert meta["embedder"] == "outro:modelo-x:64"

@@ -83,6 +83,7 @@ def test_agente_nao_anexa_imagem_sem_suporte() -> None:
 
     class _Embedder:
         dim = 8
+        identity = "fake:8"
 
         def embed(self, texts: list[str]) -> list[list[float]]:
             return [[0.1] * 8 for _ in texts]

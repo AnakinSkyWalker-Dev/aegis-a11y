@@ -39,6 +39,17 @@ class Embedder(Protocol):
         """Dimensao do vetor produced."""
         ...
 
+    @property
+    def identity(self) -> str:
+        """Identidade do embedder: provedor, modelo e dimensao.
+
+        E o que permite saber se um indice gravado pode ser reaproveitado.
+        Dois provedores com a **mesma dimensao** produzem vetores em espacos
+        vetoriais diferentes: comparar a consulta de um com o corpus do outro
+        nao e ruido, e mentira.
+        """
+        ...
+
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Gera embeddings (vetores normalizados) para uma lista de textos."""
         ...
@@ -77,6 +88,11 @@ class OpenAIEmbedder:
         """Dimensao do vetor."""
         return self._dim
 
+    @property
+    def identity(self) -> str:
+        """Identidade do embedder (provedor, modelo e dimensao)."""
+        return f"openai:{self.model}:{self._dim}"
+
     def close(self) -> None:
         """Fecha o transporte HTTP."""
         self._client.close()
@@ -114,11 +130,17 @@ class FastEmbedEmbedder:
             ) from exc
         self._model = TextEmbedding(model_name=model)
         self._dim = dim
+        self._model_name = model
 
     @property
     def dim(self) -> int:
         """Dimensao do vetor."""
         return self._dim
+
+    @property
+    def identity(self) -> str:
+        """Identidade do embedder (provedor, modelo e dimensao)."""
+        return f"fastembed:{self._model_name}:{self._dim}"
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Gera embeddings localmente."""
@@ -156,6 +178,11 @@ class CohereEmbedder:
     def dim(self) -> int:
         """Dimensao do vetor."""
         return self._dim
+
+    @property
+    def identity(self) -> str:
+        """Identidade do embedder (provedor, modelo e dimensao)."""
+        return f"cohere:{self.model}:{self._dim}"
 
     def close(self) -> None:
         """Fecha o transporte HTTP."""
@@ -237,6 +264,11 @@ class HashEmbedder:
     def dim(self) -> int:
         """Dimensao do vetor."""
         return self._dim
+
+    @property
+    def identity(self) -> str:
+        """Identidade do embedder (provedor e dimensao)."""
+        return f"hash:{self._dim}"
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Gera embeddings esparsos normalizados por hashing de tokens."""
