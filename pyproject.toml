@@ -78,7 +78,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/aegis"]
+# `evals` entra no wheel porque `aegis eval` importa evals.run_eval; o corpus
+# vai como dado do pacote para o modo offline funcionar fora do repositorio.
+packages = ["src/aegis", "evals"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"corpus/corpus.jsonl" = "aegis/data/corpus.jsonl"
 
 [tool.ruff]
 line-length = 100
@@ -135,7 +140,7 @@ ignore_missing_imports = true
 # O editor resolve os imports do proprio `src`, sem depender do pacote estar
 # instalado no interpretador ativo (aviso "Nao foi possivel resolver a
 # importacao aegis.mcp.server").
-include = ["src", "tests", "evals", "scripts"]
+include = ["src", "tests", "evals", "scripts", "dashboard"]
 extraPaths = ["src"]
 venvPath = "."
 venv = ".venv"
@@ -150,6 +155,7 @@ markers = [
   "slow: long-running tests",
 ]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.run]
 source = ["src/aegis"]

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -34,7 +36,7 @@ def simple_html() -> str:
 
 
 @pytest.fixture
-def chunk_factory() -> callable:
+def chunk_factory() -> Callable[..., NormativeChunk]:
     """Fabrica chunks normativos para testes de recuperacao."""
 
     def _factory(
@@ -58,10 +60,10 @@ def chunk_factory() -> callable:
 
 
 @pytest.fixture
-def snapshot_factory() -> callable:
+def snapshot_factory() -> Callable[..., PageSnapshot]:
     """Fabrica snapshots de pagina para testes."""
 
-    def _factory(elements: list[dict], **kwargs) -> PageSnapshot:
+    def _factory(elements: list[dict[str, Any]], **kwargs: Any) -> PageSnapshot:
         nodes = [
             ElementNode(
                 index=index,

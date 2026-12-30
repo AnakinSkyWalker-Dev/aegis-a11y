@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from aegis.agent.candidates import Candidate
 from aegis.agent.guardrails import (
     EvidenceGate,
     NormativeGate,
     sanitize_untrusted_text,
 )
+from aegis.collect.crawler import PageSnapshot
 
 
 def _candidate(selector: str = "html > body > a") -> Candidate:
@@ -37,7 +40,9 @@ def test_sanitizador_preserva_texto_normal() -> None:
     assert "link comum" in cleaned
 
 
-def test_evidence_gate_aprova_excerpt_literal(snapshot_factory) -> None:
+def test_evidence_gate_aprova_excerpt_literal(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -54,7 +59,9 @@ def test_evidence_gate_aprova_excerpt_literal(snapshot_factory) -> None:
     assert result.confidence == 1.0
 
 
-def test_evidence_gate_rejeita_excerpt_inventado(snapshot_factory) -> None:
+def test_evidence_gate_rejeita_excerpt_inventado(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -71,7 +78,9 @@ def test_evidence_gate_rejeita_excerpt_inventado(snapshot_factory) -> None:
     assert result.confidence < 1.0
 
 
-def test_evidence_gate_rejeita_seletor_inexistente(snapshot_factory) -> None:
+def test_evidence_gate_rejeita_seletor_inexistente(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory([])
     gate = EvidenceGate(snapshot)
     result = gate.check(_candidate(), "clique aqui")
@@ -86,7 +95,9 @@ def test_normative_gate_rejeita_criterio_inexistente() -> None:
     assert not result.passed
 
 
-def test_evidence_gate_rejeita_elemento_oculto(snapshot_factory) -> None:
+def test_evidence_gate_rejeita_elemento_oculto(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory(
         [
             {

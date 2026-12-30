@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from aegis.models import NormativeChunk
 from aegis.rag.corpus import CorpusBuilder, corpus_stats
 
 SPEC_FIXTURE = """
@@ -52,7 +55,7 @@ def test_parse_spec_ignora_secoes_sem_criterio() -> None:
     assert specs == []
 
 
-def test_corpus_stats_agrupa_por_fonte(chunk_factory) -> None:
+def test_corpus_stats_agrupa_por_fonte(chunk_factory: Callable[..., NormativeChunk]) -> None:
     chunks = [
         chunk_factory("c1", "2.4.4"),
         chunk_factory("c2", "1.1.1", kind="intent"),

@@ -114,7 +114,7 @@ CLEAN_ARTICLE = """<!DOCTYPE html>
     <ul>
       <li>Relatório com evidência por achado</li>
       <li>Métricas de precisão e recall</li>
-      <li>Política dePrivacy sobre dados coletados</li>
+      <li>Política de Privacidade sobre dados coletados</li>
     </ul>
     <h2>Referências</h2>
     <p>Veja a <a href="/wcag">documentação do WCAG 2.2</a>.</p>
@@ -314,7 +314,7 @@ def build_cases() -> list[EvalCase]:
 def save_cases(cases: list[EvalCase], path: Path) -> Path:
     """Salva os casos em JSONL."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
         for case in cases:
             handle.write(case.model_dump_json() + "\n")
     return path

@@ -21,9 +21,13 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from aegis.config import get_settings  # noqa: E402
-from aegis.models import AuditReport  # noqa: E402
+from aegis.models import AuditReport, Finding  # noqa: E402
 from aegis.pipeline import Pipeline  # noqa: E402
-from aegis.rag.corpus import corpus_stats, load_chunks  # noqa: E402
+from aegis.rag.corpus import (  # noqa: E402
+    corpus_stats,
+    find_packaged_corpus,
+    load_chunks,
+)
 from aegis.report.html import render_html_report  # noqa: E402
 from aegis.report.sarif import to_sarif  # noqa: E402
 from aegis.store import ReportStore  # noqa: E402
@@ -70,15 +74,15 @@ def _render_findings(report: AuditReport) -> None:
         )
         return
 
-    by_severity: dict[str, list] = {}
+    by_severity: dict[str, list[Finding]] = {}
     for finding in report.findings:
         by_severity.setdefault(finding.severity, []).append(finding)
 
-    columns = st.columns(4)
-    columns[0].metric("Achados", len(report.findings))
-    columns[1].metric("Do agente", report.stats.findings_reported)
-    columns[2].metric("Abstenções", report.stats.abstentions)
-    columns[3].metric("Custo", f"${report.stats.cost_usd:.4f}")
+    metric_columns = st.columns(4)
+    metric_columns[0].metric("Achados", len(report.findings))
+    metric_columns[1].metric("Do agente", report.stats.findings_reported)
+    metric_columns[2].metric("Abstenções", report.stats.abstentions)
+    metric_columns[3].metric("Custo", f"${report.stats.cost_usd:.4f}")
 
     for severity in SEVERITY_ORDER:
         findings = by_severity.get(severity, [])
@@ -137,7 +141,7 @@ def main() -> None:
                 except Exception as exc:
                     st.error(f"Falha na auditoria: {exc}")
                     st.stop()
-            st.success(f"Auditoria concluída em {report.stats.duration_ms/1000:.1f}s")
+            st.success(f"Auditoria concluída em {report.stats.duration_ms / 1000:.1f}s")
             _render_findings(report)
 
     with tabs[1]:
@@ -147,22 +151,22 @@ def main() -> None:
         for report in reports:
             with st.expander(f"{report.created_at:%d/%m/%Y %H:%M} — {report.url}"):
                 _render_findings(report)
-                columns = st.columns(3)
-                columns[0].download_button(
+                download_columns = st.columns(3)
+                download_columns[0].download_button(
                     "Baixar JSON",
                     report.model_dump_json(indent=2),
                     file_name=f"{report.id}.json",
                     mime="application/json",
                     key=f"json-{report.id}",
                 )
-                columns[1].download_button(
+                download_columns[1].download_button(
                     "Baixar HTML",
                     render_html_report(report),
                     file_name=f"{report.id}.html",
                     mime="text/html",
                     key=f"html-{report.id}",
                 )
-                columns[2].download_button(
+                download_columns[2].download_button(
                     "Baixar SARIF",
                     json.dumps(to_sarif(report), ensure_ascii=False, indent=2),
                     file_name=f"{report.id}.sarif",
@@ -173,13 +177,15 @@ def main() -> None:
     with tabs[2]:
         settings = get_settings()
         corpus_file = settings.data_dir / "corpus" / "corpus.jsonl"
+        if not corpus_file.exists():
+            corpus_file = find_packaged_corpus() or corpus_file
         if corpus_file.exists():
             stats = corpus_stats(load_chunks(corpus_file))
-            columns = st.columns(4)
-            columns[0].metric("Chunks", stats["total"])
-            columns[1].metric("Critérios únicos", stats["unique_sc"])
-            columns[2].metric("Fontes", len(stats["by_source"]))
-            columns[3].metric("Tipos", len(stats["by_kind"]))
+            corpus_columns = st.columns(4)
+            corpus_columns[0].metric("Chunks", stats["total"])
+            corpus_columns[1].metric("Critérios únicos", stats["unique_sc"])
+            corpus_columns[2].metric("Fontes", len(stats["by_source"]))
+            corpus_columns[3].metric("Tipos", len(stats["by_kind"]))
             st.json(stats)
         else:
             st.warning("Corpus ausente. Rode `aegis corpus build`.")
@@ -189,7 +195,9 @@ def main() -> None:
             pipeline = get_pipeline()
             hits = pipeline.retriever.search(query, top_k=5)
             for hit in hits:
-                st.markdown(f"**{hit.chunk.source} · SC {hit.chunk.sc_id or '-'}** — {hit.chunk.title}")
+                st.markdown(
+                    f"**{hit.chunk.source} · SC {hit.chunk.sc_id or '-'}** — {hit.chunk.title}"
+                )
                 st.caption(f"score {hit.score} · tipo {hit.chunk.kind}")
                 st.write(hit.chunk.text[:500])
                 if hit.chunk.url:

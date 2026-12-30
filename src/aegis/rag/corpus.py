@@ -12,8 +12,8 @@ O corpus e montado a partir de fontes publicas e versionadas:
 * **ARIA Authoring Practices** - regras de padrao para widgets ARIA.
 * **Legislacao brasileira** - trechos curtos e citaveis, com referencia legal.
 
-O corpus e materializado em JSONL versionado (``.aegis/corpus/``), de modo que
-a mesma avaliacao pode ser reproduzida meses depois sem depender da rede.
+O corpus e materializado em JSONL versionado (``corpus/corpus.jsonl``), de modo
+que a mesma avaliacao pode ser reproduzida meses depois sem depender da rede.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from typing import Any
 import httpx
 from bs4 import BeautifulSoup, Tag
 
+from aegis.config import PACKAGE_DIR, PROJECT_ROOT
 from aegis.logging import get_logger
 from aegis.models import ConformanceLevel, NormativeChunk
 from aegis.utils import collapse_whitespace, sha256_hex, slugify, truncate
@@ -41,6 +42,17 @@ WCAG22_UNDERSTANDING_URL = "https://www.w3.org/WAI/WCAG22/Understanding/{slug}.h
 WCAG_EM_URL = "https://www.w3.org/TR/wcag-em/"
 
 _SECNO_RE = re.compile(r"Success Criterion\s+([0-9.]+)")
+
+
+def find_packaged_corpus() -> Path | None:
+    """Localiza o corpus versionado no repositorio ou empacotado no wheel."""
+    for candidate in (
+        PROJECT_ROOT / "corpus" / "corpus.jsonl",
+        PACKAGE_DIR / "data" / "corpus.jsonl",
+    ):
+        if candidate.exists():
+            return candidate
+    return None
 
 
 def make_soup(html: str) -> BeautifulSoup:
@@ -320,8 +332,8 @@ class CorpusBuilder:
                 "Lei 14.133/2021",
                 "Art. 41 - Requisitos de habilitacao",
                 "Acessibilidade como requisito de habilitacao em licitacoes publicas. "
-                "A falta de atendimento pode-importar a desclassificacao do licitante, "
-                "transformando acessibilidade em obligation comercial de'altissimo valor. "
+                "A falta de atendimento pode implicar a desclassificacao do licitante, "
+                "transformando acessibilidade em obrigacao comercial de altissimo valor. "
                 "Texto: 'VI - acessibilidade para pessoas com deficiencia ou com "
                 "mobilidade reduzida.'",
                 "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm",
@@ -354,9 +366,9 @@ class CorpusBuilder:
             (
                 "Lei 8.213/1991",
                 "Art. 93 - Acessibilidade como requisito de habilitacao",
-                "Exige que as empresas que explorem o trabalho ou prestem servicos as empresas "
-                "com gongu-adaptacao pratiquem acoes de acessibilidade, prevendo "
-                "dispensensao do licitante que nao comprovar a acessibilidade exigida.",
+                "Exige que empresas com 100 ou mais empregados reservem de 2% a 5% dos "
+                "cargos para beneficiarios reabilitados ou pessoas com deficiencia "
+                "habilitadas, sob pena de multa em caso de descumprimento.",
                 "https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm",
             ),
             (
@@ -364,7 +376,7 @@ class CorpusBuilder:
                 "Art. 46 - Medidas de seguranca e boas praticas",
                 "Relevante para auditorias que coletam dados de pessoas com deficiencia em "
                 "formularios: minimizacao, pseudonimizacao e registro de consentimento devem "
-                "ser considerados no desenho do remediation.",
+                "ser considerados no desenho da remediacao.",
                 "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
             ),
         ]
@@ -489,7 +501,7 @@ def build_default_corpus(
 def save_chunks(chunks: Iterable[NormativeChunk], path: Path) -> Path:
     """Grava os chunks em JSONL."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
         for chunk in chunks:
             handle.write(chunk.model_dump_json() + "\n")
     return path

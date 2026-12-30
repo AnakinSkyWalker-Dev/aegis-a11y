@@ -35,11 +35,11 @@ jobs:
 
       - name: Lint (ruff)
         run: |
-          ruff check src evals tests scripts
-          ruff format --check src evals tests scripts
+          ruff check src evals tests scripts dashboard
+          ruff format --check src evals tests scripts dashboard
 
       - name: Tipos (mypy --strict)
-        run: mypy src evals scripts
+        run: mypy src evals scripts tests dashboard
 
       - name: Testes
         run: pytest -q --cov=src/aegis --cov-report=term-missing

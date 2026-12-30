@@ -106,7 +106,7 @@ def test_repeticao_com_folga_apos_recusa_de_schema() -> None:
     """A segunda chamada dobra os limites - e nao os remove."""
     client = _RecusaSchema()
     response = complete_with_relaxed_fallback(
-        client,  # type: ignore[arg-type]
+        client,
         system="s",
         prompt="p",
         model="m",
@@ -123,7 +123,7 @@ def test_limites_continuam_presentes_na_repeticao() -> None:
     """A folga nao vira schema sem limites (o modelo escreveria ate o teto)."""
     client = _RecusaSchema()
     complete_with_relaxed_fallback(
-        client,  # type: ignore[arg-type]
+        client,
         system="s",
         prompt="p",
         model="m",
@@ -139,7 +139,7 @@ def test_recusa_que_nao_e_de_schema_nao_e_repetida() -> None:
     client = _RecusaSchema(status_code=500, code="internal_server_error")
     with pytest.raises(LLMRequestError):
         complete_with_relaxed_fallback(
-            client,  # type: ignore[arg-type]
+            client,
             system="s",
             prompt="p",
             model="m",
@@ -176,7 +176,7 @@ def test_agente_repete_sem_limites_quando_o_schema_e_recusado() -> None:
     client = _RecusaSchema()
     retriever = HybridRetriever([chunk], embedder=_Embedder(), reranker=None)
     agent = AuditAgent(
-        llm=client,  # type: ignore[arg-type]
+        llm=client,
         retriever=retriever,
         settings=Settings(_env_file=None),
     )

@@ -13,6 +13,7 @@ Duas armadilhas reais ja encontradas aqui:
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from evals.metrics import CaseOutcome, compute_metrics
 
@@ -42,9 +43,9 @@ def test_schema_estrito_tem_uma_so_camada_de_definicoes() -> None:
     assert '"title"' not in serialized
 
 
-def _outcomes(**kwargs) -> list[CaseOutcome]:
+def _outcomes(**kwargs: Any) -> list[CaseOutcome]:
     """Constroi um caso sintetico para o harness."""
-    defaults = {
+    defaults: dict[str, Any] = {
         "case_id": "c1",
         "expected_sc_ids": ["1.1.1"],
         "detected_sc_ids": ["1.1.1"],

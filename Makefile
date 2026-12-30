@@ -25,13 +25,13 @@ install-all: ## Instala com todos os extras (dashboard, local, postgres)
 	uv pip install -e ".[dev,local,dashboard]"
 
 lint: ## Verifica estilo (ruff)
-	ruff check src evals tests scripts
+	ruff check src evals tests scripts dashboard
 
 format: ## Formata o codigo (ruff format)
-	ruff format src evals tests scripts
+	ruff format src evals tests scripts dashboard
 
 typecheck: ## Verifica tipos (mypy --strict)
-	mypy src evals scripts
+	mypy src evals scripts tests dashboard
 
 test: ## Roda a suite de testes
 	pytest -q

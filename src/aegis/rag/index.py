@@ -11,6 +11,7 @@ pratico para recuperacao hibrida.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -27,6 +28,16 @@ from aegis.models import NormativeChunk, RetrievalHit
 from aegis.utils import collapse_whitespace
 
 log = get_logger(__name__)
+
+
+def _chunks_fingerprint(chunks: list[NormativeChunk]) -> str:
+    """Hash estavel do conteudo dos chunks (detecta corpus alterado)."""
+    digest = hashlib.sha256()
+    for chunk in chunks:
+        digest.update(chunk.model_dump_json().encode("utf-8"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:[.\-][a-z0-9]+)*", re.IGNORECASE)
 
@@ -385,7 +396,7 @@ class HybridRetriever:
         """Persiste o indice (chunks + embeddings) em disco."""
         directory.mkdir(parents=True, exist_ok=True)
         chunks_path = directory / "chunks.jsonl"
-        with chunks_path.open("w", encoding="utf-8") as handle:
+        with chunks_path.open("w", encoding="utf-8", newline="\n") as handle:
             for chunk in self.chunks:
                 handle.write(chunk.model_dump_json() + "\n")
         np.save(directory / "embeddings.npy", self._embeddings)
@@ -395,6 +406,7 @@ class HybridRetriever:
                     "n_chunks": len(self.chunks),
                     "dim": int(self._embeddings.shape[1]) if self._embeddings.size else 0,
                     "embedder": self.embedder.identity,
+                    "chunks_hash": _chunks_fingerprint(self.chunks),
                     "top_k": self.top_k,
                     "version": INDEX_VERSION,
                 },
@@ -413,16 +425,25 @@ class HybridRetriever:
         embedder: Embedder,
         reranker: Reranker | None = None,
         top_k: int = 6,
+        chunks: list[NormativeChunk] | None = None,
     ) -> HybridRetriever:
-        """Recupera um indice salvo do disco."""
-        chunks: list[NormativeChunk] = []
-        chunks_path = directory / "chunks.jsonl"
-        with chunks_path.open("r", encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if line:
-                    chunks.append(NormativeChunk.model_validate_json(line))
+        """Recupera um indice salvo do disco.
 
+        Quando ``chunks`` e fornecido (o corpus canonico atual), o indice
+        gravado so e reaproveitado se o conteudo dos chunks bater com o que
+        foi indexado - corpus editado/rebuildado invalida o indice.
+        """
+        if chunks is None:
+            file_chunks: list[NormativeChunk] = []
+            chunks_path = directory / "chunks.jsonl"
+            with chunks_path.open("r", encoding="utf-8") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if line:
+                        file_chunks.append(NormativeChunk.model_validate_json(line))
+            chunks = file_chunks
+
+        expected_hash = _chunks_fingerprint(chunks)
         matrix: np.ndarray | None = None
         matrix_path = directory / "embeddings.npy"
         meta_path = directory / "meta.json"
@@ -444,6 +465,10 @@ class HybridRetriever:
                 stale_reason = (
                     f"embedder gravado {meta.get('embedder')} (atual {embedder.identity})"
                 )
+            elif meta.get("chunks_hash") != expected_hash:
+                # O corpus mudou (ex.: `aegis corpus build --rebuild`) desde
+                # que o indice foi gravado: chunks e embeddings estao velhos.
+                stale_reason = "corpus mudou desde que o indice foi gravado"
         else:
             stale_reason = "meta.json ausente"
 

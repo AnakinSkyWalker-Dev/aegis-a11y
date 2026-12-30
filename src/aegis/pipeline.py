@@ -13,13 +13,19 @@ from pathlib import Path
 from aegis.agent.graph import AuditGraph
 from aegis.agent.nodes import AuditAgent
 from aegis.collect.crawler import PageCollector, PageSnapshot
-from aegis.config import PROJECT_ROOT, Settings, get_settings
+from aegis.config import Settings, get_settings
 from aegis.llm.client import FakeLLM, LLMClient, build_client
 from aegis.llm.embeddings import Embedder, build_embedder
 from aegis.llm.rerank import Reranker, build_reranker
 from aegis.logging import get_logger
 from aegis.models import AuditReport
-from aegis.rag.corpus import build_default_corpus, corpus_stats, load_chunks, save_chunks
+from aegis.rag.corpus import (
+    build_default_corpus,
+    corpus_stats,
+    find_packaged_corpus,
+    load_chunks,
+    save_chunks,
+)
 from aegis.rag.index import HybridRetriever
 from aegis.utils import normalize_url
 
@@ -136,25 +142,31 @@ class Pipeline:
         Ordem de precedencia:
 
         1. ``.aegis/corpus/corpus.jsonl`` - corpus construido localmente;
-        2. ``corpus/corpus.jsonl`` (versionado no repo) - corpus canonico,
-           permite rodar sem rede e sem rebuild;
+        2. ``corpus/corpus.jsonl`` (versionado no repo) ou o corpus empacotado
+           no wheel - corpus canonico, permite rodar sem rede e sem rebuild;
         3. download das fontes da W3C - so quando nenhum dos dois existe.
         """
         corpus_path = settings.data_dir / "corpus" / CORPUS_FILENAME
-        packaged_path = PROJECT_ROOT / "corpus" / CORPUS_FILENAME
+        packaged_path = find_packaged_corpus()
         index_dir = settings.data_dir / INDEX_DIRNAME
 
         index_ready = (index_dir / "chunks.jsonl").exists()
         if corpus_path.exists() and index_ready and not rebuild_corpus:
             chunks = load_chunks(corpus_path)
             log.info("pipeline.corpus_loaded", n_chunks=len(chunks))
-            return HybridRetriever.load(index_dir, embedder=embedder, reranker=reranker, top_k=6)
+            return HybridRetriever.load(
+                index_dir,
+                embedder=embedder,
+                reranker=reranker,
+                top_k=6,
+                chunks=chunks,
+            )
 
         if corpus_path.exists() and not rebuild_corpus:
             # Corpus ja materializado: falta apenas (re)construir o indice.
             chunks = load_chunks(corpus_path)
             log.info("pipeline.corpus_loaded", n_chunks=len(chunks))
-        elif packaged_path.exists() and not rebuild_corpus:
+        elif packaged_path is not None and not rebuild_corpus:
             chunks = load_chunks(packaged_path)
             log.info(
                 "pipeline.corpus_packaged",

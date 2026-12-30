@@ -20,7 +20,18 @@ LLMProvider = Literal["ollama", "openai", "anthropic"]
 ObservabilityProvider = Literal["langfuse", "none"]
 VisionMode = Literal["auto", "on", "off"]
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+
+def _resolve_project_root() -> Path:
+    """Raiz do projeto em modo fonte; diretorio atual quando instalado via wheel."""
+    candidate = Path(__file__).resolve().parents[2]
+    if (candidate / "pyproject.toml").exists():
+        return candidate
+    return Path.cwd()
+
+
+PROJECT_ROOT = _resolve_project_root()
 DEFAULT_DATA_DIR = PROJECT_ROOT / ".aegis"
 
 

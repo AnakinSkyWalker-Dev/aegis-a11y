@@ -29,9 +29,9 @@ jobs:
         # vermelho: um auditor de acessibilidade que nao passa nos proprios
         # testes nao merece o PyPI.
         run: |
-          ruff check src evals tests scripts
-          ruff format --check src evals tests scripts
-          mypy src evals
+          ruff check src evals tests scripts dashboard
+          ruff format --check src evals tests scripts dashboard
+          mypy src evals scripts tests dashboard
           pytest -q
 
       - name: Conferir a versao

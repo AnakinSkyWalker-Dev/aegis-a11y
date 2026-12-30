@@ -17,6 +17,7 @@ from typing import Any
 
 import httpx
 
+from aegis.config import PROJECT_ROOT
 from aegis.logging import get_logger
 
 log = get_logger(__name__)
@@ -30,10 +31,9 @@ DEFAULT_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "wcag22a
 
 def _candidate_paths() -> list[Path]:
     """Locais onde o bundle do axe-core pode estar."""
-    project_root = Path(__file__).resolve().parents[3]
     return [
-        project_root / "node_modules" / "axe-core" / "axe.min.js",
-        project_root / ".aegis" / "vendor" / "axe.min.js",
+        PROJECT_ROOT / "node_modules" / "axe-core" / "axe.min.js",
+        PROJECT_ROOT / ".aegis" / "vendor" / "axe.min.js",
     ]
 
 
@@ -43,7 +43,7 @@ def ensure_axe_bundle(*, version: str = AXE_VERSION, vendor_dir: Path | None = N
         if candidate.exists() and candidate.stat().st_size > 1000:
             return candidate
 
-    target_dir = vendor_dir or (Path(__file__).resolve().parents[3] / ".aegis" / "vendor")
+    target_dir = vendor_dir or (PROJECT_ROOT / ".aegis" / "vendor")
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / "axe.min.js"
 

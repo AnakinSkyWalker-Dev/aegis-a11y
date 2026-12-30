@@ -17,6 +17,10 @@ o modelo Pydantic de cada no.
 
 from __future__ import annotations
 
+from typing import Any
+
+from pydantic import BaseModel
+
 from aegis.agent.schemas import (
     InvestigationVerdict,
     TriageBatch,
@@ -26,7 +30,7 @@ from aegis.llm.client import _synthesize_payload
 from aegis.llm.schema import to_strict_schema
 
 
-def _payload(model: type) -> dict:
+def _payload(model: type[BaseModel]) -> dict[str, Any]:
     """Gera o payload sintetico do backend para um schema."""
     schema = to_strict_schema(model)
     return _synthesize_payload(schema, "prompt-de-teste")

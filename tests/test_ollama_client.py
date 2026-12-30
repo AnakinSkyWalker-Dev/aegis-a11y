@@ -8,6 +8,8 @@ modelo instalado nao aceita imagem.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 import pytest
@@ -16,7 +18,7 @@ from aegis.llm.client import OllamaClient
 from aegis.llm.schema import to_strict_schema
 
 
-def _client(handler, **kwargs) -> OllamaClient:
+def _client(handler: Callable[[httpx.Request], httpx.Response], **kwargs: Any) -> OllamaClient:
     """Cria um cliente com transporte simulado."""
     return OllamaClient(
         base_url="http://ollama.test", transport=httpx.MockTransport(handler), **kwargs

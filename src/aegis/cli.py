@@ -13,6 +13,8 @@ Comandos:
 from __future__ import annotations
 
 import json
+import os
+import platform
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -22,7 +24,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from aegis.config import get_settings
+from aegis.config import Settings, get_settings
 from aegis.logging import configure_logging, get_logger
 from aegis.models import AuditReport
 
@@ -82,20 +84,31 @@ def doctor() -> None:
         ),
     )
 
+    from aegis.rag.corpus import find_packaged_corpus
+
     corpus_file = settings.data_dir / "corpus" / "corpus.jsonl"
-    row("Corpus", corpus_file.exists(), str(corpus_file))
+    packaged_corpus = find_packaged_corpus()
+    if corpus_file.exists():
+        corpus_ok, corpus_detail = True, str(corpus_file)
+    elif packaged_corpus is not None:
+        corpus_ok = True
+        corpus_detail = f"{packaged_corpus} (empacotado; sera copiado no primeiro uso)"
+    else:
+        corpus_ok, corpus_detail = False, str(corpus_file)
+    row("Corpus", corpus_ok, corpus_detail)
 
     index_dir = settings.data_dir / "index"
-    row("Indice", index_dir.exists(), str(index_dir))
+    row("Indice", (index_dir / "chunks.jsonl").exists(), str(index_dir))
 
-    browsers = Path.home() / "AppData" / "Local" / "ms-playwright"
+    browsers = _playwright_browsers_dir()
     row("Playwright", browsers.exists(), str(browsers))
 
     console.print(table)
-    console.print(
-        "[dim]Dica: rode `aegis corpus build` uma vez para materializar o corpus "
-        "normativo localmente.[/dim]"
-    )
+    if not corpus_ok:
+        console.print(
+            "[dim]Dica: rode `aegis corpus build` uma vez para materializar o corpus "
+            "normativo localmente.[/dim]"
+        )
 
 
 @corpus_app.command("build")
@@ -134,10 +147,14 @@ def corpus_build(
 @corpus_app.command("stats")
 def corpus_stats_cmd() -> None:
     """Mostra as estatisticas do corpus local."""
-    from aegis.rag.corpus import corpus_stats, load_chunks
+    from aegis.rag.corpus import corpus_stats, find_packaged_corpus, load_chunks
 
     settings = get_settings()
     corpus_file = settings.data_dir / "corpus" / "corpus.jsonl"
+    if not corpus_file.exists():
+        packaged = find_packaged_corpus()
+        if packaged is not None:
+            corpus_file = packaged
     if not corpus_file.exists():
         console.print("[yellow]Corpus ausente. Rode `aegis corpus build`.[/yellow]")
         raise typer.Exit(code=1)
@@ -291,12 +308,26 @@ def mcp(
     run_server(transport=transport)
 
 
-def _probe_ollama(settings: object) -> tuple[bool, str]:
+def _playwright_browsers_dir() -> Path:
+    """Diretorio de browsers do Playwright conforme o sistema operacional."""
+    override = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if override:
+        return Path(override)
+    home = Path.home()
+    system = platform.system()
+    if system == "Windows":
+        return home / "AppData" / "Local" / "ms-playwright"
+    if system == "Darwin":
+        return home / "Library" / "Caches" / "ms-playwright"
+    return home / ".cache" / "ms-playwright"
+
+
+def _probe_ollama(settings: Settings) -> tuple[bool, str]:
     """Verifica o daemon do Ollama e as capacidades do modelo configurado."""
     import httpx
 
-    base_url = str(getattr(settings, "llm_base_url", "")).rstrip("/")
-    model = str(getattr(settings, "llm_model", ""))
+    base_url = settings.llm_base_url.rstrip("/")
+    model = settings.llm_model
     try:
         version = httpx.get(f"{base_url}/api/version", timeout=5.0)
         version.raise_for_status()

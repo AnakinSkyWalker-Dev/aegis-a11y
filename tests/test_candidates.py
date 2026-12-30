@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from aegis.agent.candidates import generate_candidates, summarize_candidates
+from collections.abc import Callable
+
+from aegis.agent.candidates import Candidate, generate_candidates, summarize_candidates
+from aegis.collect.crawler import PageSnapshot
 
 
-def _kinds(candidates) -> set[str]:
+def _kinds(candidates: list[Candidate]) -> set[str]:
     return {candidate.kind for candidate in candidates}
 
 
-def test_imagem_sem_alt_e_candidata(snapshot_factory) -> None:
+def test_imagem_sem_alt_e_candidata(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [{"selector": "html > body > img", "tag": "img", "html": "<img src='a.png'>"}]
     )
@@ -17,7 +20,9 @@ def test_imagem_sem_alt_e_candidata(snapshot_factory) -> None:
     assert "image_missing_alt" in _kinds(candidates)
 
 
-def test_imagem_decorativa_com_alt_vazio_nao_e_candidata(snapshot_factory) -> None:
+def test_imagem_decorativa_com_alt_vazio_nao_e_candidata(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -33,7 +38,7 @@ def test_imagem_decorativa_com_alt_vazio_nao_e_candidata(snapshot_factory) -> No
     assert "image_generic_alt" not in _kinds(candidates)
 
 
-def test_alt_generico_e_candidato(snapshot_factory) -> None:
+def test_alt_generico_e_candidato(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -47,7 +52,7 @@ def test_alt_generico_e_candidato(snapshot_factory) -> None:
     assert "image_generic_alt" in _kinds(generate_candidates(snapshot))
 
 
-def test_link_generico_e_candidato(snapshot_factory) -> None:
+def test_link_generico_e_candidato(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -63,7 +68,7 @@ def test_link_generico_e_candidato(snapshot_factory) -> None:
     assert "link_generic_purpose" in _kinds(generate_candidates(snapshot))
 
 
-def test_campo_sem_rotulo_e_candidato(snapshot_factory) -> None:
+def test_campo_sem_rotulo_e_candidato(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -80,7 +85,7 @@ def test_campo_sem_rotulo_e_candidato(snapshot_factory) -> None:
     assert "3.3.2" in unlabeled[0].suspected_sc_ids
 
 
-def test_campo_com_label_nao_e_candidato(snapshot_factory) -> None:
+def test_campo_com_label_nao_e_candidato(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {
@@ -95,7 +100,9 @@ def test_campo_com_label_nao_e_candidato(snapshot_factory) -> None:
     assert "unlabeled_field" not in _kinds(generate_candidates(snapshot))
 
 
-def test_salto_de_nivel_de_titulo_e_candidato(snapshot_factory) -> None:
+def test_salto_de_nivel_de_titulo_e_candidato(
+    snapshot_factory: Callable[..., PageSnapshot],
+) -> None:
     snapshot = snapshot_factory(
         [
             {"selector": "h1", "tag": "h1", "text": "Titulo"},
@@ -105,7 +112,7 @@ def test_salto_de_nivel_de_titulo_e_candidato(snapshot_factory) -> None:
     assert "heading_level_skip" in _kinds(generate_candidates(snapshot))
 
 
-def test_id_duplicado_e_candidato(snapshot_factory) -> None:
+def test_id_duplicado_e_candidato(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {"selector": "a#x", "tag": "a", "attributes": {"id": "x"}, "text": "A"},
@@ -115,7 +122,7 @@ def test_id_duplicado_e_candidato(snapshot_factory) -> None:
     assert "duplicate_id" in _kinds(generate_candidates(snapshot))
 
 
-def test_pagina_limpa_nao_gera_candidatos(snapshot_factory) -> None:
+def test_pagina_limpa_nao_gera_candidatos(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {"selector": "h1", "tag": "h1", "text": "Titulo"},
@@ -131,7 +138,7 @@ def test_pagina_limpa_nao_gera_candidatos(snapshot_factory) -> None:
     assert generate_candidates(snapshot) == []
 
 
-def test_resumo_por_criterio(snapshot_factory) -> None:
+def test_resumo_por_criterio(snapshot_factory: Callable[..., PageSnapshot]) -> None:
     snapshot = snapshot_factory(
         [
             {"selector": "html > body > img", "tag": "img", "html": "<img src='a.png'>"},

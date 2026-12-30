@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from pathlib import Path
+
 import numpy as np
 
 from aegis.llm.embeddings import HashEmbedder
 from aegis.llm.rerank import NoopReranker
+from aegis.models import NormativeChunk
 from aegis.rag.index import (
     INDEX_VERSION,
     Bm25Index,
     HybridRetriever,
+    _chunks_fingerprint,
     extract_criterion_ids,
     tokenize,
 )
@@ -44,7 +49,9 @@ def test_bm25_encontra_termo_relevante() -> None:
     assert hits[0][1] > hits[1][1]
 
 
-def test_hybrid_retriever_respeita_filtro_de_criterio(chunk_factory) -> None:
+def test_hybrid_retriever_respeita_filtro_de_criterio(
+    chunk_factory: Callable[..., NormativeChunk],
+) -> None:
     chunks = [
         chunk_factory("c1", "2.4.4", text="proposito do link no contexto"),
         chunk_factory("c2", "1.1.1", text="texto alternativo para imagens"),
@@ -56,7 +63,7 @@ def test_hybrid_retriever_respeita_filtro_de_criterio(chunk_factory) -> None:
     assert all(hit.chunk.sc_id == "2.4.4" for hit in hits)
 
 
-def test_hybrid_retriever_usa_reranker(chunk_factory) -> None:
+def test_hybrid_retriever_usa_reranker(chunk_factory: Callable[..., NormativeChunk]) -> None:
     chunks = [
         chunk_factory("c1", "2.4.4", text="imagem sem texto alternativo"),
         chunk_factory("c2", "1.1.1", text="proposito do link"),
@@ -69,7 +76,9 @@ def test_hybrid_retriever_usa_reranker(chunk_factory) -> None:
     assert hits[0].rerank_score is not None
 
 
-def test_retriever_persiste_e_recupera(tmp_path, chunk_factory) -> None:
+def test_retriever_persiste_e_recupera(
+    tmp_path: Path, chunk_factory: Callable[..., NormativeChunk]
+) -> None:
     chunks = [chunk_factory("c1", "2.4.4"), chunk_factory("c2", "1.1.1")]
     retriever = HybridRetriever(chunks, embedder=HashEmbedder(dim=64), reranker=None)
     retriever.save(tmp_path)
@@ -80,7 +89,9 @@ def test_retriever_persiste_e_recupera(tmp_path, chunk_factory) -> None:
     assert np.allclose(restored._embeddings, retriever._embeddings)
 
 
-def test_consulta_com_id_de_criterio_encontra_o_chunk(chunk_factory) -> None:
+def test_consulta_com_id_de_criterio_encontra_o_chunk(
+    chunk_factory: Callable[..., NormativeChunk],
+) -> None:
     """O id do criterio precisa ser recuperavel.
 
     O texto normativo da WCAG e curto e nao contem o id ("(Level AA)
@@ -98,7 +109,9 @@ def test_consulta_com_id_de_criterio_encontra_o_chunk(chunk_factory) -> None:
     assert hits[0].chunk.sc_id == "2.4.6"
 
 
-def test_indice_de_versao_descarte_desatualizado(tmp_path, chunk_factory) -> None:
+def test_indice_de_versao_descarte_desatualizado(
+    tmp_path: Path, chunk_factory: Callable[..., NormativeChunk]
+) -> None:
     """Um indice gravado com outra estrategia de indexacao e descartado."""
     import json
 
@@ -118,7 +131,9 @@ def test_indice_de_versao_descarte_desatualizado(tmp_path, chunk_factory) -> Non
     assert new_meta["version"] == INDEX_VERSION
 
 
-def test_indice_descarta_vetores_de_outro_embedder(tmp_path, chunk_factory) -> None:
+def test_indice_descarta_vetores_de_outro_embedder(
+    tmp_path: Path, chunk_factory: Callable[..., NormativeChunk]
+) -> None:
     """Embedder diferente com a mesma dimensao invalida o indice gravado.
 
     Dois embedders com a mesma dimensao produzem vetores em espacos
@@ -146,3 +161,25 @@ def test_indice_descarta_vetores_de_outro_embedder(tmp_path, chunk_factory) -> N
     assert not np.allclose(restored._embeddings, original)
     meta = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
     assert meta["embedder"] == "outro:modelo-x:64"
+
+
+def test_indice_descarta_quando_o_corpus_muda(
+    tmp_path: Path, chunk_factory: Callable[..., NormativeChunk]
+) -> None:
+    """Editar o corpus invalida o indice gravado (chunks e embeddings velhos)."""
+    import json
+
+    antigos = [chunk_factory("c1", "2.4.4", text="texto antigo do criterio")]
+    retriever = HybridRetriever(antigos, embedder=HashEmbedder(dim=64), reranker=None)
+    retriever.save(tmp_path)
+
+    novos = [chunk_factory("c1", "2.4.4", text="texto corrigido do criterio")]
+    restored = HybridRetriever.load(
+        tmp_path,
+        embedder=HashEmbedder(dim=64),
+        reranker=None,
+        chunks=novos,
+    )
+    assert restored.chunks[0].text == "texto corrigido do criterio"
+    meta = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
+    assert meta["chunks_hash"] == _chunks_fingerprint(novos)

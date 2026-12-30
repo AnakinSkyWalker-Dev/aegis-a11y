@@ -62,8 +62,8 @@ STRUCTURAL_THRESHOLDS: dict[str, float] = {
 
 
 def suite_directory(suite: str) -> Path:
-    """Diretorio de uma suite de avaliacao."""
-    return REPO_ROOT / "evals" / "datasets" / suite
+    """Diretorio de uma suite de avaliacao (funciona no repo e no wheel)."""
+    return Path(__file__).resolve().parent / "datasets" / suite
 
 
 def load_suite(suite: str) -> list[EvalCase]:

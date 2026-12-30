@@ -1,10 +1,11 @@
 """Embeddings para a recuperacao hibrida.
 
-Tres backends, mesma interface:
+Quatro backends, mesma interface:
 
-* ``openai``   - ``text-embedding-3-small`` (USD 0,02/1M tokens). Padrao.
-* ``fastembed``- modelo local multilingue, sem GPU, sem custo (extra ``local``).
-* ``hash``     - embedding deterministico sem dependencias, para testes offline.
+* ``cohere``    - ``embed-multilingual-v3.0`` (padrao do projeto).
+* ``openai``    - ``text-embedding-3-small`` (API compativel com OpenAI).
+* ``fastembed`` - modelo local multilingue, sem GPU, sem custo (extra ``local``).
+* ``hash``      - embedding deterministico sem dependencias, para testes offline.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ class Embedder(Protocol):
 
     @property
     def dim(self) -> int:
-        """Dimensao do vetor produced."""
+        """Dimensao do vetor produzido."""
         ...
 
     @property
@@ -156,7 +157,7 @@ class CohereEmbedder:
     """Embeddings via API Cohere (``/v1/embed``).
 
     O modelo ``embed-multilingual-v3.0`` e multilingue de verdade - o que
-    importa para um corpus em portugues de partido.
+    importa para um corpus em portugues de partida.
     """
 
     def __init__(
@@ -289,8 +290,8 @@ def build_embedder(
     provider: str,
     api_key: str,
     base_url: str = "https://api.openai.com/v1",
-    model: str = "text-embedding-3-small",
-    dim: int = 1536,
+    model: str = "",
+    dim: int = 0,
     reranker_api_key: str = "",
 ) -> Embedder:
     """Fabrica o embedder conforme o provedor configurado.
@@ -308,8 +309,13 @@ def build_embedder(
                 provider=provider,
                 reason="sem credencial: recuperacao densa indisponivel",
             )
-            return HashEmbedder(dim=dim)
-        return OpenAIEmbedder(api_key=api_key, base_url=base_url, model=model, dim=dim)
+            return HashEmbedder(dim=dim or 512)
+        return OpenAIEmbedder(
+            api_key=api_key,
+            base_url=base_url,
+            model=model or "text-embedding-3-small",
+            dim=dim or 1536,
+        )
     if provider == "cohere":
         key = reranker_api_key or api_key
         if not key:
@@ -318,14 +324,19 @@ def build_embedder(
                 provider=provider,
                 reason="sem credencial: recuperacao densa indisponivel",
             )
-            return HashEmbedder(dim=dim)
+            return HashEmbedder(dim=dim or 512)
         return CohereEmbedder(
             api_key=key,
-            model="embed-multilingual-v3.0",
-            dim=1024,
+            model=model or "embed-multilingual-v3.0",
+            dim=dim or 1024,
         )
     if provider == "fastembed":
-        return FastEmbedEmbedder(model=model, dim=min(dim, 384))
+        # Modelos das outras opcoes nao existem no catalogo do fastembed:
+        # cai no modelo local multilingue quando o valor veio do padrao.
+        local_model = model
+        if not local_model or local_model.startswith(("embed-", "text-embedding")):
+            local_model = "intfloat/multilingual-e5-small"
+        return FastEmbedEmbedder(model=local_model, dim=min(dim, 384) if dim else 384)
     if provider == "hash":
-        return HashEmbedder(dim=dim)
+        return HashEmbedder(dim=dim or 512)
     raise ValueError(f"Provedor de embeddings desconhecido: {provider!r}")

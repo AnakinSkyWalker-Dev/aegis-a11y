@@ -1,7 +1,7 @@
 """Gerador deterministico de candidatos.
 
 Antes de gastar um token com LLM, o Aegis aplica **priors deterministicas**
-sobre o DOM para reduzir centenas de elementos a uma handful de candidatos
+sobre o DOM para reduzir centenas de elementos a um punhado de candidatos
 suspeitos. Isso e o que torna a auditoria viavel em custo: a triagem barata
 so recebe o que ja parece errado.
 
