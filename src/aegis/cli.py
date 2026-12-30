@@ -284,7 +284,10 @@ def mcp(
     """Sobe o servidor MCP do Aegis."""
     from aegis.mcp.server import run_server
 
-    console.print(f"[green]MCP ({transport})[/green]")
+    # No transporte stdio o stdout e o canal do JSON-RPC: o aviso vai para
+    # stderr, senao o cliente tenta interpretar a linha como mensagem e
+    # derruba a conexao.
+    typer.echo(f"MCP ({transport})", err=True)
     run_server(transport=transport)
 
 

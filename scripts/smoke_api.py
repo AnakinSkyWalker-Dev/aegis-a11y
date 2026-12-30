@@ -11,6 +11,7 @@ Uso::
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 from functools import partial
@@ -21,6 +22,11 @@ from tempfile import TemporaryDirectory
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+# Smoke test **hermetico**: backend deterministico, sem LLM e sem rede
+# externa. Sem isso a API usaria o provider configurado (o Ollama local, por
+# padrao) e o teste levaria minutos por pagina em CPU.
+os.environ["AEGIS_OFFLINE"] = "true"
 
 PAGE = """<!DOCTYPE html>
 <html lang="pt-BR">
