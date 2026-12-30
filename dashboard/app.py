@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import streamlit as st
 
@@ -37,13 +39,18 @@ st.set_page_config(page_title="Aegis A11Y", page_icon="🛡️", layout="wide")
 SEVERITY_ORDER = ["blocker", "critical", "serious", "moderate", "minor"]
 
 
-@st.cache_resource(show_spinner=False)
+def _cache_resource[F: Callable[..., Any]](fn: F) -> F:
+    """Cache do Streamlit com decorador tipado (streamlit é opcional no CI)."""
+    return cast(F, st.cache_resource(show_spinner=False)(fn))
+
+
+@_cache_resource
 def get_pipeline() -> Pipeline:
     """Pipeline compartilhado entre sessoes do Streamlit."""
     return Pipeline.build(get_settings())
 
 
-@st.cache_resource(show_spinner=False)
+@_cache_resource
 def get_store() -> ReportStore:
     """Loja de relatorios compartilhada."""
     return ReportStore(get_settings().data_dir / "reports")
