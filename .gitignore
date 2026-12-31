@@ -37,6 +37,10 @@ data/captures/
 # Excecao: o log bruto da rodagem local e evidencia versionada da medicao.
 !evals/results/*.log
 
+# --- Midia e artefatos locais fora do repositorio ---
+post_linkedin/
+.playwright-mcp/
+
 # --- Ambiente / SO ---
 .idea/
 .vscode/
