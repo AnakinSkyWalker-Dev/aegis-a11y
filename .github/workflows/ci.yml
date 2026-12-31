@@ -26,7 +26,7 @@ jobs:
 
       - name: Criar ambiente virtual e instalar dependencias
         run: |
-          uv venv --python 3.12 .venv
+          uv venv --clear --python 3.12 .venv
           uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
@@ -80,7 +80,7 @@ jobs:
 
       - name: Criar ambiente virtual e instalar dependencias
         run: |
-          uv venv --python 3.12 .venv
+          uv venv --clear --python 3.12 .venv
           uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
@@ -115,7 +115,7 @@ jobs:
 
       - name: Criar ambiente virtual e instalar dependencias
         run: |
-          uv venv --python 3.12 .venv
+          uv venv --clear --python 3.12 .venv
           uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Conferir o corpus empacotado
@@ -138,7 +138,7 @@ jobs:
 
       - name: Criar ambiente virtual e instalar dependencias
         run: |
-          uv venv --python 3.12 .venv
+          uv venv --clear --python 3.12 .venv
           uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
