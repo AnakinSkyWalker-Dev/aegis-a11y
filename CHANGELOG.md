@@ -8,6 +8,10 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **CI com ambiente virtual explícito:** os jobs criam `.venv` com
+  `uv venv --python 3.12` e instalam com `uv pip install --python
+  .venv/bin/python -e ".[dev]"`, em vez de `--system` (que falha no Python
+  gerenciado pelo uv); os comandos usam `.venv/bin/...`.
 - **Sinais de parada estruturados:** cada abstenção agora carrega um
   `AbstentionCode` (`verification_refuted`, `verification_inconclusive`,
   `low_confidence`, `guardrail_evidence`, `guardrail_normative`, etc.),

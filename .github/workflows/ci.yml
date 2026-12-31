@@ -24,25 +24,27 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Instalar dependencias
-        run: uv pip install --system -e ".[dev]"
+      - name: Criar ambiente virtual e instalar dependencias
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
         # O teste de nome acessivel usa o navegador de verdade: o bug que ele
         # cobre estava no JavaScript de extracao de DOM, e um snapshot
         # montado a mao nao pegaria a regressao.
-        run: playwright install --with-deps chromium
+        run: .venv/bin/playwright install --with-deps chromium
 
       - name: Lint (ruff)
         run: |
-          ruff check src evals tests scripts dashboard
-          ruff format --check src evals tests scripts dashboard
+          .venv/bin/ruff check src evals tests scripts dashboard
+          .venv/bin/ruff format --check src evals tests scripts dashboard
 
       - name: Tipos (mypy --strict)
-        run: mypy src evals scripts tests dashboard
+        run: .venv/bin/mypy src evals scripts tests dashboard
 
       - name: Testes
-        run: pytest -q --cov=src/aegis --cov-report=term-missing
+        run: .venv/bin/pytest -q --cov=src/aegis --cov-report=term-missing
 
       - name: Build do pacote
         run: uv build
@@ -76,16 +78,18 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Instalar dependencias
-        run: uv pip install --system -e ".[dev]"
+      - name: Criar ambiente virtual e instalar dependencias
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
-        run: playwright install --with-deps chromium
+        run: .venv/bin/playwright install --with-deps chromium
 
       - name: Gate offline da suite golden
         # Corpus versionado no repo + backend deterministico: roda sem rede.
         run: |
-          python -m evals.run_eval --suite golden --offline --fail-on-regression \
+          .venv/bin/python -m evals.run_eval --suite golden --offline --fail-on-regression \
             --json .aegis/eval-offline.json
 
       - name: Guardar o relatorio da suite
@@ -109,13 +113,15 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Instalar dependencias
-        run: uv pip install --system -e ".[dev]"
+      - name: Criar ambiente virtual e instalar dependencias
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Conferir o corpus empacotado
         # O corpus do repo precisa ter os criterios de sucesso esperados:
         # se a W3C mudar o documento, o diff aparece aqui, nao em producao.
-        run: python scripts/check_corpus.py --min-chunks 400 --min-sc 80
+        run: .venv/bin/python scripts/check_corpus.py --min-chunks 400 --min-sc 80
 
   dataset-check:
     name: Conjunto golden
@@ -130,14 +136,16 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Instalar dependencias
-        run: uv pip install --system -e ".[dev]"
+      - name: Criar ambiente virtual e instalar dependencias
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Instalar o Chromium do Playwright
-        run: playwright install --with-deps chromium
+        run: .venv/bin/playwright install --with-deps chromium
 
       - name: Conferir o conjunto golden
         # As paginas de controle precisam ser limpas de verdade (zero
         # violacao do axe e zero candidato deterministico): sem isso a metrica
         # de falso positivo mede o dataset, e nao o agente.
-        run: python scripts/check_dataset.py
+        run: .venv/bin/python scripts/check_dataset.py
