@@ -53,6 +53,7 @@ from aegis.llm.client import LLMClient, LLMRequestError
 from aegis.llm.schema import measure_generation_lengths, to_strict_schema
 from aegis.logging import get_logger
 from aegis.models import (
+    AbstentionCode,
     AuditReport,
     AuditStats,
     CoverageReport,
@@ -233,6 +234,7 @@ class AuditAgent:
                         candidate,
                         reason=f"Falha técnica na investigação: {exc}",
                         confidence=0.0,
+                        code=AbstentionCode.INVESTIGATION_FAILED,
                         kind="technical",
                     )
                 )
@@ -250,6 +252,7 @@ class AuditAgent:
                         candidate,
                         reason="Resposta do modelo não segue o schema esperado.",
                         confidence=0.0,
+                        code=AbstentionCode.INVESTIGATION_PARSE_FAILED,
                         kind="technical",
                     )
                 )
@@ -339,6 +342,7 @@ class AuditAgent:
                         candidate,
                         reason="Investigação concluiu que o critério não é violado.",
                         confidence=verdict.confidence,
+                        code=AbstentionCode.INVESTIGATION_NOT_VIOLATED,
                         evidence_summary=truncate(verdict.evidence_excerpt, 240),
                     )
                 )
@@ -352,6 +356,7 @@ class AuditAgent:
                         candidate,
                         reason="Verificação não pode ser concluída - abstido por segurança.",
                         confidence=verdict.confidence,
+                        code=AbstentionCode.VERIFICATION_UNAVAILABLE,
                         kind="technical",
                     )
                 )
@@ -366,6 +371,7 @@ class AuditAgent:
                         candidate,
                         reason=f"Verificação refutou o achado: {verification.reasoning}",
                         confidence=verification.confidence,
+                        code=AbstentionCode.VERIFICATION_REFUTED,
                     )
                 )
                 state.stats.abstentions += 1
@@ -377,6 +383,7 @@ class AuditAgent:
                         candidate,
                         reason=f"Verificação inconclusiva: {verification.reasoning}",
                         confidence=verification.confidence,
+                        code=AbstentionCode.VERIFICATION_INCONCLUSIVE,
                     )
                 )
                 state.stats.abstentions += 1
@@ -395,6 +402,11 @@ class AuditAgent:
                         candidate,
                         reason="Guardrail bloqueou o achado: " + "; ".join(problems),
                         confidence=confidence,
+                        code=(
+                            AbstentionCode.GUARDRAIL_EVIDENCE
+                            if gate.reasons
+                            else AbstentionCode.GUARDRAIL_NORMATIVE
+                        ),
                     )
                 )
                 state.stats.abstentions += 1
@@ -409,6 +421,7 @@ class AuditAgent:
                             f"{self.settings.confidence_min:.2f} - abstido."
                         ),
                         confidence=confidence,
+                        code=AbstentionCode.LOW_CONFIDENCE,
                     )
                 )
                 state.stats.abstentions += 1

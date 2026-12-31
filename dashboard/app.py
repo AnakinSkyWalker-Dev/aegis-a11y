@@ -81,6 +81,22 @@ def _sidebar() -> None:
         st.caption(f"Base: `{settings.llm_base_url}`")
 
 
+def _render_abstentions(report: AuditReport) -> None:
+    """Mostra as abstenções e o sinal de parada de cada uma."""
+    if not report.abstentions:
+        return
+    with st.expander(f"Abstenções ({len(report.abstentions)})", expanded=False):
+        counts = report.abstention_counts
+        if counts:
+            resumo = ", ".join(f"{code}: {count}" for code, count in counts.items())
+            st.caption(f"Sinais de parada: {resumo}")
+        for item in report.abstentions:
+            code = item.code.value if item.code else item.kind
+            criterios = ", ".join(item.sc_candidates) or "-"
+            st.markdown(f"**{code}** | SC {criterios} | confiança {item.confidence:.2f}")
+            st.write(item.reason)
+
+
 def _render_findings(report: AuditReport) -> None:
     """Desenha os achados de um relatorio."""
     if not report.findings:
@@ -89,6 +105,7 @@ def _render_findings(report: AuditReport) -> None:
             "a auditoria cobre o que a automação e o agente conseguem observar, "
             "e a avaliação manual da WCAG-EM continua sendo necessária."
         )
+        _render_abstentions(report)
         return
 
     by_severity: dict[str, list[Finding]] = {}
@@ -130,6 +147,8 @@ def _render_findings(report: AuditReport) -> None:
                     st.caption(f"Seletor: `{evidence.selector}`")
                 for ref in finding.normative_refs:
                     st.caption(f"📘 {ref.source} SC {ref.sc_id or '-'}: {ref.excerpt[:220]}")
+
+    _render_abstentions(report)
 
 
 def main() -> None:

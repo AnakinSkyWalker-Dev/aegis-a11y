@@ -108,6 +108,7 @@ def run_suite(
     pipeline = Pipeline.build(settings, offline=offline)
     outcomes: list[CaseOutcome] = []
     errors: list[str] = []
+    abstention_codes: dict[str, int] = {}
     agent_findings: list[Any] = []
 
     try:
@@ -121,6 +122,9 @@ def run_suite(
                 else:
                     snapshot = collector.capture_sync(case.url)
                 audit_report = pipeline.audit_snapshot(snapshot)
+                for abstention in audit_report.abstentions:
+                    key = abstention.code.value if abstention.code else "unspecified"
+                    abstention_codes[key] = abstention_codes.get(key, 0) + 1
                 outcome = outcome_from_report(case, audit_report, page_html=case.page_html or "")
                 outcomes.append(outcome)
                 if outcome.error:
@@ -179,6 +183,7 @@ def run_suite(
         n_cases_evaluated=sum(1 for outcome in outcomes if not outcome.error),
         metrics=metrics,
         per_criterion=per_criterion_metrics(outcomes),
+        abstention_codes=dict(sorted(abstention_codes.items())),
         errors=errors,
         duration_ms=duration_ms,
         mode="offline" if offline else "live",

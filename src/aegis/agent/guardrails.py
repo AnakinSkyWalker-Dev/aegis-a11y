@@ -21,7 +21,14 @@ from typing import Any, Literal
 
 from aegis.agent.candidates import Candidate
 from aegis.collect.crawler import PageSnapshot
-from aegis.models import Abstention, Evidence, Finding, NormativeRef, Verdict
+from aegis.models import (
+    Abstention,
+    AbstentionCode,
+    Evidence,
+    Finding,
+    NormativeRef,
+    Verdict,
+)
 
 INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(?:all\s+)?(?:previous|above|prior)\s+instructions", re.I),
@@ -166,6 +173,7 @@ def build_abstention(
     *,
     reason: str,
     confidence: float,
+    code: AbstentionCode | None = None,
     evidence_summary: str = "",
     kind: Literal["epistemic", "technical"] = "epistemic",
 ) -> Abstention:
@@ -173,9 +181,11 @@ def build_abstention(
 
     ``kind="technical"`` marca falha de provider: nao houve decisao
     epistemica, e o caso nao deve entrar nas metricas de qualidade.
+    ``code`` e o sinal de parada estruturado para diagnostico de recall.
     """
     return Abstention(
         kind=kind,
+        code=code,
         sc_candidates=candidate.suspected_sc_ids,
         reason=reason,
         confidence=round(confidence, 4),

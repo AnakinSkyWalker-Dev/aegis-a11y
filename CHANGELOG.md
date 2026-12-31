@@ -8,6 +8,12 @@ o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Sinais de parada estruturados:** cada abstenção agora carrega um
+  `AbstentionCode` (`verification_refuted`, `verification_inconclusive`,
+  `low_confidence`, `guardrail_evidence`, `guardrail_normative`, etc.),
+  contagem por auditoria (`AuditReport.abstention_counts`) e por rodagem de
+  avaliação (`EvalReport.abstention_codes`). O HTML, o dashboard e o MCP
+  exibem os motivos agrupados, tornando o recall diagnosticável.
 - **Demo pública:** https://aegis-a11y.streamlit.app (Streamlit Community
   Cloud, `dashboard/app.py`, Python 3.12, `requirements.txt`), com link em
   destaque no README, `docs/deploy.md` e no campo Website do repositório.

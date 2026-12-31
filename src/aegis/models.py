@@ -55,6 +55,25 @@ class Verdict(StrEnum):
     INCONCLUSIVE = "inconclusive"
 
 
+class AbstentionCode(StrEnum):
+    """Sinal de parada estruturado registrado quando o agente não reporta.
+
+    O código torna a abstenção diagnosticável: dá para contar por que o
+    agente parou (recuperação, verificação, guardrail, confiança) em vez de
+    depender só do texto livre do motivo.
+    """
+
+    INVESTIGATION_NOT_VIOLATED = "investigation_not_violated"
+    INVESTIGATION_FAILED = "investigation_failed"
+    INVESTIGATION_PARSE_FAILED = "investigation_parse_failed"
+    VERIFICATION_REFUTED = "verification_refuted"
+    VERIFICATION_INCONCLUSIVE = "verification_inconclusive"
+    VERIFICATION_UNAVAILABLE = "verification_unavailable"
+    GUARDRAIL_EVIDENCE = "guardrail_evidence"
+    GUARDRAIL_NORMATIVE = "guardrail_normative"
+    LOW_CONFIDENCE = "low_confidence"
+
+
 class NormativeRef(BaseModel):
     """Referência normativa que fundamenta um achado."""
 
@@ -146,6 +165,10 @@ class Abstention(BaseModel):
         default="epistemic",
         description="Abstenção deliberada ou falha técnica do provider",
     )
+    code: AbstentionCode | None = Field(
+        default=None,
+        description="Sinal de parada estruturado (por que o agente não reportou)",
+    )
     sc_candidates: list[str] = Field(description="Critérios que o agente considerou")
     reason: str = Field(description="Por que não houve achado reportável")
     confidence: float = Field(ge=0.0, le=1.0)
@@ -211,6 +234,15 @@ class AuditReport(BaseModel):
         for finding in self.findings:
             grouped.setdefault(finding.sc_id, []).append(finding)
         return grouped
+
+    @property
+    def abstention_counts(self) -> dict[str, int]:
+        """Quantidade de abstenções por sinal de parada."""
+        counts: dict[str, int] = {}
+        for abstention in self.abstentions:
+            key = abstention.code.value if abstention.code else "unspecified"
+            counts[key] = counts.get(key, 0) + 1
+        return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
 
 class PageCapture(StrEnum):
@@ -291,6 +323,10 @@ class EvalReport(BaseModel):
     n_cases_evaluated: int = 0
     metrics: list[MetricSummary] = Field(default_factory=list)
     per_criterion: dict[str, dict[str, float]] = Field(default_factory=dict)
+    abstention_codes: dict[str, int] = Field(
+        default_factory=dict,
+        description="Contagem de abstenções por sinal de parada",
+    )
     errors: list[str] = Field(default_factory=list)
     duration_ms: int = 0
     mode: str = Field(default="live", description="live | offline")

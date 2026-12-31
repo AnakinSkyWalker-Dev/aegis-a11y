@@ -103,6 +103,7 @@ def _compact(report: AuditReport) -> dict[str, Any]:
             {
                 "criterios": abstention.sc_candidates,
                 "motivo": abstention.reason,
+                "codigo": abstention.code.value if abstention.code else "",
                 "confianca": abstention.confidence,
             }
             for abstention in report.abstentions

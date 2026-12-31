@@ -137,12 +137,15 @@ TEMPLATE = """<!DOCTYPE html>
   <p class="meta">Casos em que o agente identificou um possível problema mas <b>não</b> publicou achado
      por falta de evidência suficiente. A lista existe para deixar a decisão auditável.
      Falhas técnicas do provider aparecem separadas: não são decisão do agente.</p>
+  <p class="meta">Sinais de parada:
+     {% for code, count in report.abstention_counts.items() %}{{ code }} ({{ count }}){% if not loop.last %} | {% endif %}{% endfor %}</p>
   <table>
-    <thead><tr><th>Tipo</th><th>Critérios</th><th>Motivo</th><th>Confiança</th></tr></thead>
+    <thead><tr><th>Tipo</th><th>Sinal</th><th>Critérios</th><th>Motivo</th><th>Confiança</th></tr></thead>
     <tbody>
       {% for abstention in report.abstentions %}
       <tr>
         <td>{{ 'falha técnica' if abstention.kind == 'technical' else 'abstenção' }}</td>
+        <td><code>{{ abstention.code.value if abstention.code else '-' }}</code></td>
         <td>{{ abstention.sc_candidates|join(', ') }}</td>
         <td>{{ abstention.reason }}</td>
         <td>{{ '%.2f'|format(abstention.confidence) }}</td>
